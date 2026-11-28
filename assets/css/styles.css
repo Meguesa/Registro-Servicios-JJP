@@ -748,3 +748,27 @@ select:invalid{
 @media(max-width:760px){.test-mode-toggle{width:100%}}
 
 @media(max-width:980px){.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Estado explícito de validación y confirmación (solo Registro de Servicios). */
+.rs-validation-summary,.rs-confirmation{background:#fff;border:1px solid var(--jp-border);border-radius:14px;padding:22px;scroll-margin-top:110px}
+.rs-validation-summary{border-left:4px solid #a92b25;background:#fff9f7;color:#81251f}
+.rs-validation-summary h2,.rs-confirmation h2{font-size:22px;margin:0 0 8px;line-height:1.3}
+.rs-validation-summary p,.rs-confirmation p{margin:8px 0;line-height:1.5}
+.rs-validation-summary ul,.rs-confirmation ul{padding-left:22px;margin:12px 0;line-height:1.5;overflow-wrap:anywhere}
+.rs-validation-summary li{margin:5px 0}
+.rs-validation-summary button{background:none;border:0;padding:4px 0;color:#81251f;text-align:left;text-decoration:underline;font-weight:700;white-space:normal}
+.form-shell [data-rs-invalid="1"]{border:2px solid #a92b25;scroll-margin:110px 0}
+.rs-confirmation{margin:18px 0;text-align:center;border-top:5px solid #23623b;box-shadow:var(--jp-shadow)}
+.rs-confirmation-mark{width:56px;height:56px;display:grid;place-items:center;margin:0 auto 14px;border-radius:50%;background:#e8f4ec;color:#23623b;font-weight:800;font-size:30px}
+.rs-confirmation h2{color:#23623b}
+.rs-confirmation-id{font-weight:700;color:var(--jp-brown)}
+.rs-confirmation-warnings{background:#fff8e6;border:1px solid #f0d78c;padding:12px 18px 12px 36px!important;border-radius:8px;text-align:left;color:#765e24;font-size:13px}
+.rs-confirmation-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:22px 0}
+.rs-confirmation-actions a{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:44px;padding:10px 16px}
+.rs-confirmation-details{text-align:left;border-top:1px solid var(--jp-border);padding-top:14px;font-size:13px;color:var(--jp-muted)}
+.rs-confirmation-details summary{cursor:pointer;font-weight:700;color:var(--jp-blue)}
+@media(max-width:760px){
+  .rs-confirmation,.rs-validation-summary{padding:16px}
+  .rs-confirmation-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+  .rs-validation-summary h2,.rs-confirmation h2{font-size:20px}
+}

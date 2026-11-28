@@ -41,6 +41,134 @@ fill("embalsamador",EMBALSAMADORES,"Ej. Bibi");
 fill("serviciosExtra",EXTRAS,"");
 
 const form=document.getElementById("capillasForm");
+
+/* UX de publicación: validación visible y confirmación persistente. */
+let rsUxPublished=false;
+function rsUxNode(tag,text,className){
+  const el=document.createElement(tag);
+  if(text)el.textContent=text;
+  if(className)el.className=className;
+  return el;
+}
+function rsUxFieldLabel(el){
+  const label=el.closest("label")||Array.from(form.querySelectorAll("label[for]")).find(l=>l.htmlFor===el.id);
+  const direct=label?Array.from(label.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).filter(Boolean).join(" "):"";
+  let title=direct||label?.querySelector("strong")?.textContent||el.getAttribute("aria-label")||el.name||el.id||"Campo obligatorio";
+  if(el.id.endsWith("__date"))title+=" (fecha)";
+  if(el.id.endsWith("__time"))title+=" (hora)";
+  return title;
+}
+function rsUxInvalidFields(scope){
+  return Array.from(scope.querySelectorAll("input,select,textarea")).filter(el=>{
+    if(el.disabled||el.type==="hidden"||el.closest(".hidden,[hidden]")||!el.willValidate)return false;
+    return (el.required||el.validity?.customError)&&(!el.checkValidity()||(el.required&&typeof el.value==="string"&&!el.value.trim()));
+  });
+}
+function rsUxClearValidation(){
+  form.querySelector("#rsValidationSummary")?.remove();
+  form.querySelectorAll("[data-rs-invalid]").forEach(el=>{
+    el.removeAttribute("data-rs-invalid");
+    el.removeAttribute("aria-invalid");
+  });
+}
+function rsUxShowValidation(fields,showStep,panelList,message="Completa o corrige los siguientes campos para continuar."){
+  rsUxClearValidation();
+  const summary=rsUxNode("section","","rs-validation-summary");
+  summary.id="rsValidationSummary";
+  summary.setAttribute("role","alert");
+  summary.tabIndex=-1;
+  summary.append(rsUxNode("h2","Revisa la información del servicio"),rsUxNode("p",message));
+  const list=rsUxNode("ul");
+  const all=panelList();
+  const go=el=>{
+    const index=all.indexOf(el.closest(".wizard-panel"));
+    if(index>=0)showStep(index);
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:"center",behavior:"smooth"});
+  };
+  fields.forEach(el=>{
+    el.setAttribute("data-rs-invalid","1");
+    el.setAttribute("aria-invalid","true");
+    const item=rsUxNode("li");
+    const step=all.indexOf(el.closest(".wizard-panel"));
+    const action=rsUxNode("button",(step>=0?"Paso "+(step+1)+" · ":"")+rsUxFieldLabel(el));
+    action.type="button";
+    action.addEventListener("click",()=>go(el));
+    item.append(action);
+    if(el.validationMessage&&!el.validity?.valueMissing)item.append(rsUxNode("span"," — "+el.validationMessage));
+    list.append(item);
+  });
+  if(fields.length)summary.append(list);
+  form.prepend(summary);
+  if(fields.length){
+    const index=all.indexOf(fields[0].closest(".wizard-panel"));
+    if(index>=0)showStep(index);
+  }
+  summary.focus({preventScroll:true});
+  summary.scrollIntoView({block:"center",behavior:"smooth"});
+}
+function rsUxValidate(scope,showStep,panelList){
+  const fields=rsUxInvalidFields(scope);
+  if(!fields.length){rsUxClearValidation();return true;}
+  rsUxShowValidation(fields,showStep,panelList);
+  return false;
+}
+function rsUxShowRequestError(error,showStep,panelList){
+  const message=String(error?.message||error);
+  const match=message.match(/Falta el campo (?:obligatorio(?: de crematorio)?|de reubicacion):\s*([A-Za-z0-9_]+)/i);
+  const names=match?(match[1]==="fechaHoraInicio"?["fechaInicio","horaInicio"]:match[1]==="fechaHoraFin"?["fechaFin","horaFin"]:[match[1]]):(/Nombre de Familia es obligatorio/i.test(message)?["nombreFamilia"]:[]);
+  const fields=[];
+  names.forEach(name=>{
+    const el=form.elements.namedItem(name);
+    if(!el||typeof el.closest!=="function")return;
+    if(el.dataset.jdjpSplit==="1"){
+      [el.dataset.dateInputId,el.dataset.timeInputId].forEach(id=>{
+        const part=document.getElementById(id);
+        if(part&&!part.closest(".hidden,[hidden]"))fields.push(part);
+      });
+    }else if(!el.closest(".hidden,[hidden]")&&el.type!=="hidden")fields.push(el);
+  });
+  rsUxShowValidation(fields,showStep,panelList,fields.length
+    ?"Revisa los campos indicados por el servidor antes de registrar."
+    :"No fue posible confirmar el registro: "+message+". Antes de reintentar, verifica Mis servicios > Publicados para evitar duplicados. Puedes conservar la captura como borrador.");
+}
+function rsUxShowConfirmation(result,lines,area){
+  const card=rsUxNode("section","","rs-confirmation");
+  card.setAttribute("role","status");
+  card.tabIndex=-1;
+  const title=result.modified===true?"Servicio modificado correctamente":"Servicio registrado correctamente";
+  card.append(rsUxNode("div","✓","rs-confirmation-mark"),rsUxNode("h2",title),rsUxNode("p","ID de SharePoint: "+String(result.itemId||"—"),"rs-confirmation-id"));
+  const warnings=lines.filter(line=>/ERROR|NO ENVIADO|NO CREADO|NO DISPARADO|PROCESANDO EN SEGUNDO PLANO/i.test(line));
+  card.append(rsUxNode("p",warnings.length
+    ?"El registro quedó guardado. Revisa los avisos o procesos pendientes antes de reenviar notificaciones."
+    :"El registro quedó guardado. Consulta el detalle de los procesos realizados."));
+  if(warnings.length){
+    const list=rsUxNode("ul","","rs-confirmation-warnings");
+    warnings.forEach(line=>list.append(rsUxNode("li",line)));
+    card.append(list);
+  }
+  const actions=rsUxNode("div","","rs-confirmation-actions");
+  const next=rsUxNode("a","Registrar nuevo servicio","primary-button");
+  next.href=(area==="parque"?"parque.php":"capillas.php")+"?nuevo=1";
+  const back=rsUxNode("a","Ir a servicios publicados","secondary-button");
+  back.href="mis-servicios.php?area="+encodeURIComponent(area)+"&view=published";
+  actions.append(next,back);
+  card.append(actions);
+  const details=rsUxNode("details","","rs-confirmation-details");
+  details.append(rsUxNode("summary","Ver detalle del registro"));
+  const log=rsUxNode("ul");
+  lines.slice(1).forEach(line=>log.append(rsUxNode("li",line)));
+  details.append(log);
+  card.append(details);
+  rsUxClearValidation();
+  form.before(card);
+  form.classList.add("hidden");
+  document.querySelector(".wizard-steps")?.classList.add("hidden");
+  card.focus({preventScroll:true});
+  card.scrollIntoView({block:"center",behavior:"smooth"});
+}
+/* Fin UX de publicación */
+
 const servicio=document.getElementById("servicio");
 const ubicacionServicio=document.getElementById("ubicacion");
 const exequia=document.getElementById("llevaExequia");
@@ -227,26 +355,10 @@ function showWizardStep(step){
 }
 function validateCurrentVisualStep(){
   const panel=wizardPanels()[currentWizardStep];
-  if(!panel)return true;
-  const required=Array.from(panel.querySelectorAll("[required]")).filter(el=>!el.closest(".hidden"));
-  for(const el of required){
-    if(!el.checkValidity()){el.reportValidity();return false;}
-  }
-  return true;
+  return !panel||rsUxValidate(panel,showWizardStep,wizardPanels);
 }
-
 function validateEntireForm(){
-  const panels=wizardPanels();
-  const required=Array.from(form.querySelectorAll("[required]")).filter(el=>!el.closest(".hidden"));
-  for(const el of required){
-    if(el.checkValidity())continue;
-    const panel=el.closest(".wizard-panel");
-    const index=panel?panels.indexOf(panel):-1;
-    if(index>=0)showWizardStep(index);
-    el.reportValidity();
-    return false;
-  }
-  return true;
+  return rsUxValidate(form,showWizardStep,wizardPanels);
 }
 document.getElementById("nextStep").addEventListener("click",()=>{if(validateCurrentVisualStep())showWizardStep(currentWizardStep+1);});
 document.getElementById("prevStep").addEventListener("click",()=>showWizardStep(currentWizardStep-1));
@@ -823,7 +935,7 @@ async function rsCroppedFile(){
 async function rsSubmitToSharePoint(){
   const button=document.getElementById("submitBtn");
   const status=document.getElementById("status");
-  if(!button)return;
+  if(!button||button.disabled||rsUxPublished)return;
 
   const original=button.textContent;
   button.disabled=true;
@@ -864,6 +976,7 @@ async function rsSubmitToSharePoint(){
       throw new Error(result?.message||("HTTP "+response.status));
     }
 
+    rsUxPublished=true;
     console.log("Resultado completo Registro Servicios:",result);
 
     const plate=result?.plate||null;
@@ -911,6 +1024,8 @@ async function rsSubmitToSharePoint(){
       lines.push("Calendario: CREADO");
     }else if(calendar?.enabled===false){
       lines.push("Calendario: deshabilitado");
+    }else if(calendar?.enabled===true){
+      lines.push("Calendario: ERROR"+(calendar?.error?(" - "+calendar.error):""));
     }
 
     if(email?.sent===true){
@@ -930,7 +1045,7 @@ async function rsSubmitToSharePoint(){
 
     if(esquela?.created===true){
       lines.push("Esquela local: OK - "+(esquela.fileName||"JPG"));
-      lines.push("Fondo: "+(esquela.background||"automático")+" | Tratamiento: "+(esquela.prefix||"automático"));
+      lines.push("Fondo: "+(esquela.background||"automático")+" | Tratamiento: "+(esquela.prefix||"sin prefijo"));
       if(esquela?.qrGenerated!==true){
         lines.push("QR: no se pudo descargar; se dejó marcador para revisión");
       }
@@ -947,14 +1062,17 @@ async function rsSubmitToSharePoint(){
       lines.push("TellMeBye: no habilitado");
     }
 
-    const finalMessage=lines.join("\n");
     if(status) status.textContent=lines.join(" | ");
-    alert(finalMessage);
-
     button.textContent=result.modified===true?"Modificado":"Registrado";
+    rsUxShowConfirmation(result,lines,"capillas");
   }catch(error){
     console.error("Registro SharePoint:",error);
-    if(status) status.textContent="No fue posible registrar: "+(error?.message||error);
+    if(rsUxPublished){
+      if(status)status.textContent="El registro fue confirmado por SharePoint. Consulta Mis servicios para ver el resultado.";
+      return;
+    }
+    if(status) status.textContent="No fue posible confirmar el registro: "+(error?.message||error);
+    rsUxShowRequestError(error,showWizardStep,wizardPanels);
     button.disabled=false;
     button.textContent=original;
     return;
@@ -965,6 +1083,7 @@ form.addEventListener("submit",async e=>{
   e.preventDefault();
 
   const submitButton=document.getElementById("submitBtn");
+  if(rsUxPublished||submitButton?.disabled)return;
   const finalStep=wizardPanels().length-1;
 
   // Un servicio solo puede publicarse desde el ultimo paso y mediante
@@ -1000,6 +1119,7 @@ async function rsAddDraftFiles(body){
 }
 
 async function rsSaveDraft(){
+  if(rsUxPublished||document.getElementById("submitBtn")?.disabled)return;
   const button=document.getElementById("saveDraftBtn");
   const status=document.getElementById("status");
   if(!button)return;
