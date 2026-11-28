@@ -7,6 +7,12 @@ on:
       - 'api/registro-servicio.php'
       - 'capillas.php'
       - 'assets/js/capillas.js'
+      - 'assets/js/parque.js'
+      - 'assets/css/styles.css'
+      - 'assets/css/mis-servicios.css'
+      - 'parque.php'
+      - 'mis-servicios.php'
+      - 'tests/registro-ux.cjs'
       - 'docs/CAPILLAS_RULES.md'
       - 'tests/ubicacion-domicilio.php'
       - 'includes/registro-publicado-archivos.php'
@@ -40,6 +46,8 @@ jobs:
           php -l api/publicado-detalle.php
           php -l api/registro-servicio.php
           php -l capillas.php
+          php -l parque.php
+          php -l mis-servicios.php
           php -l tests/ubicacion-domicilio.php
           php -l includes/registro-publicado-archivos.php
           php -l includes/registro-esquela.php
@@ -67,6 +75,8 @@ jobs:
         run: |
           node --check assets/js/mis-servicios.js
           node --check assets/js/capillas.js
+          node --check assets/js/parque.js
+          node --check tests/registro-ux.cjs
       - name: Verificar separacion de reenvio y tablas
         run: |
           grep -q "isset(\$_GET\['tablas'\])" api/publicado-detalle.php
@@ -75,3 +85,10 @@ jobs:
           grep -q "Ver tablas" assets/js/mis-servicios.js
           grep -q "Ver documentos" assets/js/mis-servicios.js
           grep -q "SESSION_EXPIRED" api/mis-servicios-api.php
+
+      - name: Preparar navegador de pruebas
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Probar flujo y diseño responsive sin acceso a producción
+        run: node --test tests/registro-ux.cjs
