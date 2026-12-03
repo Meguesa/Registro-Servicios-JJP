@@ -5,6 +5,8 @@ on:
       - 'api/publicado-detalle.php'
       - 'api/mis-servicios-api.php'
       - 'api/registro-servicio.php'
+      - 'includes/registro-inventarios-qa.php'
+      - 'tests/registro-inventarios-qa.php'
       - 'capillas.php'
       - 'assets/js/capillas.js'
       - 'assets/js/parque.js'
@@ -26,6 +28,8 @@ on:
       - 'includes/registro-storage.php'
       - '.github/workflows/validar-registro-servicios.yml'
       - 'tests/session-bootstrap-scope.php'
+  push:
+    branches: [qa/inventarios-integracion]
   workflow_dispatch:
 
 permissions:
@@ -59,6 +63,10 @@ jobs:
           php -l api/mis-servicios-api.php
           php -l includes/registro-storage.php
           php -l tests/session-bootstrap-scope.php
+      - name: Validar contrato de inventarios QA
+        run: |
+          php -l includes/registro-inventarios-qa.php
+          php tests/registro-inventarios-qa.php
       - name: Validar autenticacion de API con bootstrap en funcion
         run: php tests/session-bootstrap-scope.php
       - name: Validar lectura segura de archivos

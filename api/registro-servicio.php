@@ -1136,6 +1136,10 @@ try {
         if ($itemId <= 0) throw new RuntimeException('SharePoint creo el registro, pero no devolvio un ID utilizable.');
     }
 
+    // Surtido de prueba independiente: no invalida el alta ya confirmada.
+    require_once dirname(__DIR__) . '/includes/registro-inventarios-qa.php';
+    $inventoryResult = rs_inventory_qa_after_confirmed($itemId, $payload, $isTestMode, $isEdit, $currentUserEmail);
+
     // El calendario se ejecuta inmediatamente despues de confirmar SharePoint,
     // antes de generar/subir documentos o enviar correos. Asi una falla posterior
     // en adjuntos, esquela, carta o correo no puede dejar el servicio sin evento.
@@ -1603,6 +1607,7 @@ try {
         'plateEmail' => $plateEmailResult ?? ['enabled' => false, 'sent' => false],
         'tellmebye' => $tellmebyeResult ?? ['enabled' => false, 'triggered' => false],
         'testMode' => $isTestMode,
+        'inventory' => $inventoryResult ?? ['state'=>'disabled'],
     ]);
 } catch (Throwable $error) {
     error_log('Registro Servicios SharePoint: ' . $error->getMessage());
