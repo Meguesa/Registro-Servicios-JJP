@@ -67,6 +67,8 @@ jobs:
         run: |
           php -l includes/registro-inventarios-qa.php
           php tests/registro-inventarios-qa.php
+          php -l includes/registro-inventarios-confirmados-qa.php
+          php tests/registro-inventarios-confirmados-qa.php
       - name: Validar autenticacion de API con bootstrap en funcion
         run: php tests/session-bootstrap-scope.php
       - name: Validar lectura segura de archivos
