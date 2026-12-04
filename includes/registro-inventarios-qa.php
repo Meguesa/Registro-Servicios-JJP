@@ -4,7 +4,10 @@ declare(strict_types=1);
 // Do not forward family, contact, financial, medical or attached documents.
 function rs_inventory_qa_event(int $itemId,array $payload):array{
     if($itemId<1)throw new RuntimeException('ID de SharePoint no confirmado.');
-    $event=['source'=>'capillas','test_mode'=>true,'item_id'=>(string)$itemId,'referencia'=>trim((string)($payload['referencia']??''))];
+    return rs_inventory_qa_build_event((string)$itemId,'capillas',$payload);
+}
+function rs_inventory_qa_build_event(string $id,string $source,array $payload):array{
+    $event=['source'=>$source,'test_mode'=>true,'item_id'=>$id,'referencia'=>trim((string)($payload['referencia']??''))];
     if($event['referencia']==='')$event['referencia']=trim((string)($payload['numeroReferencia']??''));
     foreach(['servicio','tipoAtaud','tiempoCapillas','ubicacion','sala','inicio','termino','horaExequia','destinoFinal','numeroReferencia','numeroServicio','prevision','codigoServicio','codigoAtaud'] as $key){
         $value=$payload[$key]??'';
@@ -22,6 +25,14 @@ function rs_inventory_qa_after_confirmed(int $itemId,array $payload,bool $isTest
     if($isEdit)return ['state'=>'review','reason'=>'Edición de servicio: conciliación de surtido pendiente de autorización.'];
     try{
         $event=rs_inventory_qa_event($itemId,$payload);
+        return rs_inventory_qa_dispatch($event,$actor,$transport);
+    }catch(Throwable $e){
+        error_log('Registro Servicios: conexión Inventarios QA item '.$itemId.' · '.get_class($e));
+        return ['state'=>'error','reason'=>'Servicio confirmado; revisar solicitud de inventarios QA sin volver a registrar.'];
+    }
+}
+function rs_inventory_qa_dispatch(array $event,string $actor,?callable $transport=null):array{
+    try{
         if($transport!==null)return $transport($event,$actor);
         $root=rtrim((string)($_SERVER['DOCUMENT_ROOT']??''),'/');
         $path=$root.'/inventarios/assets/inventarios-service-bridge.php';
@@ -30,7 +41,7 @@ function rs_inventory_qa_after_confirmed(int $itemId,array $payload,bool $isTest
         require_once $path;
         return invbridge_confirmed_capillas($event,$actor);
     }catch(Throwable $e){
-        error_log('Registro Servicios: conexión Inventarios QA item '.$itemId.' · '.get_class($e));
+        error_log('Registro Servicios: conexión Inventarios QA item '.($event['item_id']??'desconocido').' · '.get_class($e));
         return ['state'=>'error','reason'=>'Servicio confirmado; revisar solicitud de inventarios QA sin volver a registrar.'];
     }
 }
