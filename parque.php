@@ -42,6 +42,7 @@ $jsVersion = is_file(__DIR__ . '/assets/js/parque.js')
   <title>Servicios Parque | Registro de Servicios JdJP</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <link rel="stylesheet" href="assets/css/styles.css?v=<?= htmlspecialchars($cssVersion, ENT_QUOTES, 'UTF-8') ?>">
+<link rel="stylesheet" href="/assets/css/account-menu.css">
 </head>
 <body>
 <header class="solicitud-topbar">
@@ -55,19 +56,22 @@ $jsVersion = is_file(__DIR__ . '/assets/js/parque.js')
     </div>
     <div class="solicitud-topbar-context">Captura y seguimiento de servicios operativos</div>
     <div class="solicitud-topbar-actions">
-      <a class="solicitud-topbar-back" href="mis-servicios.php?area=parque">Mis servicios</a>
       <a class="solicitud-topbar-back" href="/">Regresar al portal</a>
-      <button class="account-trigger-static" type="button" aria-label="Usuario" title="Usuario">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" fill="currentColor"></circle>
-          <path d="M4 20c0-4.1 3.6-6 8-6s8 1.9 8 6v1H4z" fill="currentColor"></path>
-        </svg>
-      </button>
+      <details class="account-menu">
+        <summary class="account-trigger" aria-label="Abrir menú de usuario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20c0-4.1 3.6-6 8-6s8 1.9 8 6v1H4z" fill="currentColor"/></svg>
+        </summary>
+        <div class="account-menu-panel">
+          <div class="account-menu-info"><strong><?= htmlspecialchars((string)(portal_user()['name'] ?? 'Usuario'), ENT_QUOTES, 'UTF-8') ?></strong></div>
+          <a class="account-menu-logout" href="/logout.php">Cerrar sesión</a>
+        </div>
+      </details>
     </div>
   </div>
 </header>
 
 <main class="page-shell">
+  <nav class="area-return"><a class="solicitud-topbar-back" href="mis-servicios.php?area=parque">← Mis servicios de Parque</a></nav>
   <section class="form-banner">
     <div>
       <span class="status-pill">Parque</span>

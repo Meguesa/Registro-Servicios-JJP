@@ -772,3 +772,11 @@ select:invalid{
   .rs-confirmation-actions{display:grid;grid-template-columns:minmax(0,1fr)}
   .rs-validation-summary h2,.rs-confirmation h2{font-size:20px}
 }
+
+.area-return { margin-bottom: 12px; }
+
+.solicitud-topbar-logo { width: 52px; height: 52px; flex: 0 0 52px; }
+.solicitud-topbar-back:focus-visible { outline: 3px solid #225b8a; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .solicitud-topbar-logo { width: 36px; height: 36px; flex-basis: 36px; }
+}

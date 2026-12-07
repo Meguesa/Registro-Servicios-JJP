@@ -15,6 +15,7 @@ $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8');
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Registro de Servicios | Jardines de Juan Pablo</title>
   <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="/assets/css/account-menu.css">
 </head>
 <body>
 <header class="solicitud-topbar">
@@ -31,12 +32,15 @@ $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8');
 
     <div class="solicitud-topbar-actions">
       <a class="solicitud-topbar-back" href="/">Regresar al portal</a>
-      <a class="account-trigger-static" href="/logout.php" title="<?= $name ?> · Cerrar sesión" aria-label="Cerrar sesión">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" fill="currentColor"/>
-          <path d="M4 20c0-4.1 3.6-6 8-6s8 1.9 8 6v1H4z" fill="currentColor"/>
-        </svg>
-      </a>
+      <details class="account-menu">
+        <summary class="account-trigger" aria-label="Abrir menú de usuario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20c0-4.1 3.6-6 8-6s8 1.9 8 6v1H4z" fill="currentColor"/></svg>
+        </summary>
+        <div class="account-menu-panel">
+          <div class="account-menu-info"><strong><?= htmlspecialchars((string)(portal_user()['name'] ?? 'Usuario'), ENT_QUOTES, 'UTF-8') ?></strong></div>
+          <a class="account-menu-logout" href="/logout.php">Cerrar sesión</a>
+        </div>
+      </details>
     </div>
   </div>
 </header>
