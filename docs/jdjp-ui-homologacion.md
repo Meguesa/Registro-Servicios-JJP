@@ -1,0 +1,3 @@
+# Homologación Registro de Servicios
+
+Rama aislada basada en la revisión previa 72e61e3e. Casa Portal y menú de cuenta en selector, listas, formularios Capillas y Parque y visores autenticados de tablas/documentos. Los retornos de edición conservan la vista publicados, y los formularios nuevos y borradores vuelven a su área. El CSS de visores es inline y respeta su CSP original; se mantienen permisos, consultas, descarga de archivos y lógica de impresión. No se modifican los scripts ni procesos de guardado, calendarios, esquelas, correos y TellMeBye. QA visual sin servicios reales; la validación funcional aislada sigue pendiente antes de publicar producción.

@@ -225,6 +225,60 @@ function pd_parque(array $item): array {
     ];
 }
 
+// JdJP UI: solo presentación de los visores HTML autenticados.
+function pd_viewer_style(): string {
+    return <<<'CSS'
+<style>
+body{background:#f7f5f0;color:#241d19}
+main h1{color:#3a1109}
+.viewer-corporate{position:sticky;top:0;z-index:30;background:#fff;border-bottom:2px solid #fdbb2d;margin:0;box-shadow:0 6px 20px rgba(58,17,9,.06)}
+.viewer-corporate-inner{width:min(1180px,calc(100% - 36px));min-height:86px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:18px}
+.viewer-corporate-left{display:flex;align-items:center;gap:12px;min-width:0}
+.viewer-corporate-logo{display:block;width:52px;height:52px;flex:0 0 52px;object-fit:contain;border:0}
+.viewer-corporate-title{min-width:0;display:flex;flex-direction:column;gap:3px}
+.viewer-corporate-title strong{font-size:24px;color:#3a1109;line-height:1.15}
+.viewer-corporate-title span{font-size:13px;color:#225b8a;font-weight:700}
+.viewer-corporate-context{font-size:13px;color:#6d655f;font-weight:700;text-align:center}
+.viewer-corporate-actions{display:flex;gap:12px;align-items:center;justify-self:end}
+.viewer-corporate .jdjp-portal-link{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 15px;gap:8px;flex:none;border:1px solid #e3d3c8;border-radius:10px;background:#fff;color:#3a1109;text-decoration:none;font-size:14px;font-weight:800;white-space:nowrap}
+.viewer-corporate .jdjp-portal-icon{display:block;width:21px;height:21px;flex:0 0 21px}
+.viewer-corporate .jdjp-portal-label{display:inline}
+.viewer-corporate .account-menu{position:relative;z-index:50}
+.viewer-corporate .account-trigger{box-sizing:border-box;width:46px;height:46px;display:grid;place-items:center;padding:0;list-style:none;cursor:pointer;color:#fff;background:#3a1109;border:3px solid rgba(253,187,45,.55);border-radius:50%}
+.viewer-corporate .account-trigger::-webkit-details-marker{display:none}
+.viewer-corporate .account-trigger svg{display:block;width:23px;height:23px}
+.viewer-corporate .account-menu-panel{box-sizing:border-box;position:absolute;right:0;top:calc(100% + 12px);width:min(300px,calc(100vw - 28px));padding:16px;background:#fff;border:1px solid #e8e1d8;border-top:4px solid #fdbb2d;border-radius:5px 5px 12px 12px;box-shadow:0 18px 42px rgba(58,17,9,.18)}
+.viewer-corporate .account-menu-info{padding:2px 2px 14px;border-bottom:1px solid #e8e1d8;overflow-wrap:anywhere}
+.viewer-corporate .account-menu-info strong,.viewer-corporate .account-menu-info span{display:block}
+.viewer-corporate .account-menu-info strong{color:#3a1109;font-size:15px}
+.viewer-corporate .account-menu-info span{margin-top:5px;color:#6d655f;font-size:12px}
+.viewer-corporate .account-menu-logout{display:flex;min-height:42px;align-items:center;justify-content:center;background:#3a1109;color:#fff;border-radius:8px;text-decoration:none;margin-top:13px;padding:0 12px;font-size:13px;font-weight:800}
+.viewer-corporate a:focus-visible,.viewer-corporate summary:focus-visible{outline:3px solid #225b8a;outline-offset:2px}
+@media(max-width:1100px){.viewer-corporate-inner{grid-template-columns:minmax(0,1fr) auto;gap:12px}.viewer-corporate-context{display:none}.viewer-corporate-actions{grid-column:2}}
+@media(max-width:720px){.viewer-corporate-inner{width:calc(100% - 24px);min-height:76px;gap:6px}.viewer-corporate-left{gap:8px}.viewer-corporate-logo{width:36px;height:36px;flex-basis:36px}.viewer-corporate-title strong{font-size:18px;overflow-wrap:anywhere}.viewer-corporate-title span{display:none}.viewer-corporate-actions{gap:6px}.viewer-corporate .jdjp-portal-link{width:44px;height:44px;padding:0;gap:0}.viewer-corporate .jdjp-portal-label{display:none}.viewer-corporate .jdjp-portal-icon{width:22px;height:22px;flex-basis:22px}.viewer-corporate .account-trigger{width:44px;height:44px}}
+@media print{.viewer-corporate{display:none!important}body{background:#fff}}
+</style>
+CSS;
+}
+
+function pd_viewer_header(): string {
+    $user = portal_user();
+    $name = htmlspecialchars((string)($user['name'] ?? 'Usuario'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return <<<HTML
+<header class="viewer-corporate">
+  <div class="viewer-corporate-inner">
+    <div class="viewer-corporate-left"><img class="viewer-corporate-logo" src="/mapa/assets/logo.jpg" alt="Jardines de Juan Pablo"><div class="viewer-corporate-title"><strong>Registro de Servicios</strong><span>Portal Interno JdJP · Jardines de Juan Pablo</span></div></div>
+    <div class="viewer-corporate-context">Consulta de servicios publicados</div>
+    <div class="viewer-corporate-actions">
+      <a class="jdjp-portal-link" href="/" aria-label="Regresar al portal" title="Regresar al portal"><svg class="jdjp-portal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9.5 21v-7h5v7"></path></svg><span class="jdjp-portal-label" aria-hidden="true">Portal</span></a>
+      <details class="account-menu"><summary class="account-trigger" aria-label="Abrir menú de usuario"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20c0-4.1 3.6-6 8-6s8 1.9 8 6v1H4z" fill="currentColor"/></svg></summary><div class="account-menu-panel"><div class="account-menu-info"><strong>{$name}</strong><span>{$email}</span></div><a class="account-menu-logout" href="/logout.php">Cerrar sesión</a></div></details>
+    </div>
+  </div>
+</header>
+HTML;
+}
+
 try{
     rs_storage_bootstrap();
 
@@ -305,7 +359,8 @@ try{
         echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
         echo '<title>Documentos · '.$escape($areaLabel).' · ID '.$itemId.'</title>';
         echo '<style>body{background:#f7f7f7;font:16px Arial,sans-serif;color:#292522;margin:0}main{max-width:1100px;margin:0 auto;padding:24px}header{margin-bottom:18px}h1{margin:0 0 8px}p{color:#555;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}.file{background:#fff;border:1px solid #ddd;border-radius:12px;padding:16px;overflow:hidden}.file h2{font-size:18px;overflow-wrap:anywhere;margin:0 0 12px}.file img{display:block;width:100%;height:auto;max-height:500px;object-fit:contain;background:#f5f5f5}.file iframe{width:100%;height:430px;border:1px solid #ddd}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0}a{color:#185c8e;font-weight:600}.note{background:#fff4db;border:1px solid #e9c985;padding:12px;border-radius:8px;margin:14px 0}@media print{body{background:white}main{padding:0}.actions{display:none}.file{page-break-inside:avoid}}.viewer-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0}.viewer-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:10px 14px;border:1px solid #d9ccc5;border-radius:8px;background:#fff;text-align:center;text-decoration:none;line-height:1.3}.viewer-nav .viewer-back{color:#3a1109;background:#fdbb2d;border-color:#fdbb2d}@media(max-width:600px){main{padding:14px}.viewer-nav{display:grid;grid-template-columns:minmax(0,1fr)}h1{font-size:22px}}@media print{.viewer-nav{display:none}}</style>';
-        echo '</head><body><main><header><h1>Documentos y esquelas · '.$escape($areaLabel).' · ID '.$itemId.'</h1>';
+        echo pd_viewer_style();
+        echo '</head><body>'.pd_viewer_header().'<main><header><h1>Documentos y esquelas · '.$escape($areaLabel).' · ID '.$itemId.'</h1>';
         echo '<p>Archivos disponibles en SharePoint, independientes de los correos. No se modifican los servicios ni se ejecuta TellMeBye.</p>';
         echo '<nav class="viewer-nav" aria-label="Navegación del servicio"><a class="viewer-back" href="../mis-servicios.php?area='.$escape($area).'&amp;view=published">← Regresar a servicios publicados</a><a href="publicado-detalle.php'.$escape($query).'&amp;tablas=1">Ver tablas</a></nav></header>';
 
@@ -389,7 +444,8 @@ try{
             echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
             echo '<title>Tablas de '.$escape($title).' · ID '.$itemId.'</title>';
             echo '<style>body{margin:0;background:#f7f7f7;font:16px Arial,sans-serif;color:#292522}main{max-width:1150px;margin:0 auto;padding:24px}h1{margin:0 0 8px;font-size:25px}p{line-height:1.5;color:#555}section{background:white;border:1px solid #ddd;border-radius:12px;padding:16px;margin:18px 0;page-break-inside:avoid}section h2{font-size:19px;margin:0}section header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px}img{display:block;width:100%;height:auto;border:1px solid #ddd}a{color:#155c91;font-weight:600}footer{margin:24px 0;color:#555}@media print{body{background:white}main{padding:0}a{display:none}section{border:0;padding:0;page-break-inside:avoid}}.viewer-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0}.viewer-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:10px 14px;border:1px solid #d9ccc5;border-radius:8px;background:#fff;text-align:center;text-decoration:none;line-height:1.3}.viewer-nav .viewer-back{color:#3a1109;background:#fdbb2d;border-color:#fdbb2d}@media(max-width:600px){main{padding:14px}.viewer-nav{display:grid;grid-template-columns:minmax(0,1fr)}h1{font-size:22px}}@media print{.viewer-nav{display:none}}</style>';
-            echo '</head><body><main><h1>Tablas · '.$escape($title).' · ID '.$itemId.'</h1>';
+            echo pd_viewer_style();
+            echo '</head><body>'.pd_viewer_header().'<main><h1>Tablas · '.$escape($title).' · ID '.$itemId.'</h1>';
             echo '<p>Regeneradas con la información actualmente guardada en SharePoint. No se enviarán correos, no se generarán nuevos servicios y no se ejecutará TellMeBye.</p>';
             echo '<nav class="viewer-nav" aria-label="Navegación del servicio"><a class="viewer-back" href="../mis-servicios.php?area='.$escape($area).'&amp;view=published">← Regresar a servicios publicados</a><a href="publicado-detalle.php'.$escape($query).'&amp;documentos=1">Ver esquelas y documentos adjuntos</a></nav>';
             foreach($tableNames as $key=>$meta) {
