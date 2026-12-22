@@ -162,6 +162,24 @@ function rc_normalize(array $row,string $area,array $cancelFields,DateTimeImmuta
     }
     return ['events'=>$events,'issues'=>$issues];
 }
+function rc_enterprise_resource($value): ?string {
+    $normalize = static fn($name) => trim(preg_replace('/[^a-z0-9]+/', ' ', rc_norm($name)));
+    $aliases = ['parque inhumaciones'=>'parque-inhumacion','parque cenizas'=>'parque-cenizas',
+        'parque deposito de cenizas'=>'parque-cenizas','parque depositos de cenizas'=>'parque-cenizas',
+        'parque resguardo de cenizas'=>'parque-cenizas','oratorio'=>'apodaca-oratorio',
+        'oratorio apodaca'=>'apodaca-oratorio'];
+    foreach (rc_resources() as $key=>$label) {
+        $aliases[$normalize($key)] = $key;
+        $aliases[$normalize($label)] = $key;
+    }
+    $name = $normalize($value);
+    if (isset($aliases[$name])) return $aliases[$name];
+    if (preg_match('/^(?:capillas? )?(churubusco|apodaca|agua fria) sala ([123])$/', $name, $match)) {
+        return rc_room($match[1], 'Sala '.$match[2]);
+    }
+    return null;
+}
+
 function rc_enterprise(array $row, DateTimeImmutable $from, DateTimeImmutable $to): array {
     $out = ['events'=>[], 'issues'=>[]];
     if (rc_excluded($row, ['Estatus'=>'status'])) return $out;
@@ -176,13 +194,11 @@ function rc_enterprise(array $row, DateTimeImmutable $from, DateTimeImmutable $t
     if (!rc_overlap($start,$end->modify('+60 minutes'),$from,$to)) return $out;
     $choices = $row['RecursosBloqueados'] ?? [];
     $choices = $choices['results'] ?? $choices;
-    $aliases = ['parque inhumaciones'=>'parque-inhumacion','parque cenizas'=>'parque-cenizas','oratorio'=>'apodaca-oratorio'];
-    foreach (rc_resources() as $key=>$label) $aliases[str_replace('-', ' ', $key)] = $key;
     $keys = [];
     if ($blocking) {
         foreach ((array)$choices as $choice) {
-            $name = trim(preg_replace('/[^a-z0-9]+/', ' ', rc_norm($choice)));
-            if (isset($aliases[$name])) $keys[] = $aliases[$name];
+            $key = rc_enterprise_resource($choice);
+            if ($key) $keys[] = $key;
             else $out['issues'][] = ['id'=>$id,'resource'=>null,'reason'=>'Recurso empresarial sin identificar'];
         }
         if (!$keys) $out['issues'][] = ['id'=>$id,'resource'=>null,'reason'=>'Falta el recurso empresarial'];
@@ -307,6 +323,21 @@ function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyAre
 
 function rc_requested_intervals(string $area, array $input): array
 {
+    if ($area === 'empresa') {
+        if (empty($input['BloqueaHorario'])) return [];
+        $start = rc_dt($input['FechaHoraInicio'] ?? '');
+        $end = rc_dt($input['FechaHoraFin'] ?? '');
+        if (!$start || !$end || $end <= $start) {
+            throw new DomainException('Revisa el inicio y el término del evento empresarial.');
+        }
+        $result = rc_enterprise(['Id'=>0] + $input, $start, $end->modify('+60 minutes'));
+        if ($result['issues'] || !$result['events']) {
+            throw new DomainException('Selecciona recursos válidos para el evento empresarial.');
+        }
+        return array_map(static fn($event) => [
+            $event['resource'], rc_dt($event['start']), rc_dt($event['blockedUntil'])
+        ], $result['events']);
+    }
     $intervals = [];
     $add = static function (string $resource, $rawStart, $rawEnd, int $cleanup = 0) use (&$intervals): void {
         $start = rc_dt($rawStart);
