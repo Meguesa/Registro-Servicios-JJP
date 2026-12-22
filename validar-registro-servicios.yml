@@ -1,0 +1,113 @@
+name: Validar Registro de Servicios sin desplegar
+on:
+  pull_request:
+    paths:
+      - 'eventos-empresariales.php'
+      - 'includes/registro-eventos-empresariales.php'
+      - 'includes/registro-disponibilidad.php'
+      - 'tests/disponibilidad.php'
+      - 'api/publicado-detalle.php'
+      - 'api/mis-servicios-api.php'
+      - 'api/registro-servicio.php'
+      - 'capillas.php'
+      - 'assets/js/capillas.js'
+      - 'assets/js/parque.js'
+      - 'assets/css/styles.css'
+      - 'assets/css/mis-servicios.css'
+      - 'parque.php'
+      - 'mis-servicios.php'
+      - 'tests/registro-ux.cjs'
+      - 'docs/CAPILLAS_RULES.md'
+      - 'tests/ubicacion-domicilio.php'
+      - 'includes/registro-publicado-archivos.php'
+      - 'includes/registro-esquela.php'
+      - 'includes/registro-qr-generator.php'
+      - 'tests/esquela-qr-local.php'
+      - 'tests/esquela-estilo-correo.php'
+      - 'tests/esquela-prefijo-explicito.php'
+      - 'tests/registro-publicado-archivos.php'
+      - 'assets/js/mis-servicios.js'
+      - 'includes/registro-storage.php'
+      - '.github/workflows/validar-registro-servicios.yml'
+      - 'tests/session-bootstrap-scope.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: json, openssl, curl, mbstring, fileinfo, gd
+          coverage: none
+      - name: Revisar sintaxis PHP
+        run: |
+          php -l api/publicado-detalle.php
+          php -l api/registro-servicio.php
+          php -l capillas.php
+          php -l parque.php
+          php -l mis-servicios.php
+          php -l tests/ubicacion-domicilio.php
+          php -l includes/registro-publicado-archivos.php
+          php -l includes/registro-esquela.php
+          php -l includes/registro-qr-generator.php
+          php -l tests/esquela-qr-local.php
+          php -l tests/esquela-estilo-correo.php
+          php -l tests/esquela-prefijo-explicito.php
+          php -l tests/registro-publicado-archivos.php
+          php -l api/mis-servicios-api.php
+          php -l includes/registro-storage.php
+          php -l tests/session-bootstrap-scope.php
+      - name: Validar autenticacion de API con bootstrap en funcion
+        run: php tests/session-bootstrap-scope.php
+      - name: Validar lectura segura de archivos
+        run: php tests/registro-publicado-archivos.php
+      - name: Probar generacion de QR local sin dependencias HTTP
+        run: php tests/esquela-qr-local.php
+      - name: Validar esquela y tipografia originales del correo
+        run: php tests/esquela-estilo-correo.php
+      - name: Validar prefijo opcional de esquela
+        run: php tests/esquela-prefijo-explicito.php
+      - name: Verificar reglas de Inhumacion a Domicilio
+        run: php tests/ubicacion-domicilio.php
+      - name: Revisar sintaxis JavaScript
+        run: |
+          node --check assets/js/mis-servicios.js
+          node --check assets/js/capillas.js
+          node --check assets/js/parque.js
+          node --check tests/registro-ux.cjs
+      - name: Verificar separacion de reenvio y tablas
+        run: |
+          grep -q "isset(\$_GET\['tablas'\])" api/publicado-detalle.php
+          grep -q "rp_generate_information_images" api/publicado-detalle.php
+          grep -q "rs_generate_service_information_images" api/publicado-detalle.php
+          grep -q "Ver tablas" assets/js/mis-servicios.js
+          grep -q "Ver documentos" assets/js/mis-servicios.js
+          grep -q "SESSION_EXPIRED" api/mis-servicios-api.php
+
+
+      - name: Validar disponibilidad y eventos empresariales
+        run: |
+          php -l eventos-empresariales.php
+          php -l includes/registro-eventos-empresariales.php
+          php -l api/disponibilidad.php
+          php -l api/registro-servicio.php
+          php -l api/registro-parque.php
+          php -l includes/registro-disponibilidad.php
+          php -l index.php
+          node --check assets/js/disponibilidad.js
+          php tests/disponibilidad.php
+          node tests/disponibilidad.cjs
+
+
+      - name: Preparar navegador de pruebas
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Probar flujo y diseño responsive sin acceso a producción
+        run: node --test tests/registro-ux.cjs

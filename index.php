@@ -53,7 +53,7 @@ $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8');
 
   <section class="form-shell agenda-shell" aria-label="Calendario" id="agendaCalendar">
     <div class="agenda-toolbar">
-      <label>Fecha<input type="date" id="agendaDate" value="<?= (new DateTimeImmutable('now', rc_tz()))->format('Y-m-d') ?>"></label>
+      <label>Fecha<input type="date" id="agendaDate" value="<?= (rc_day(is_string($_GET['fecha'] ?? null) ? $_GET['fecha'] : '') ?? new DateTimeImmutable('now', rc_tz()))->format('Y-m-d') ?>"></label>
       <label>Vista<select id="agendaView"><option value="day">Día</option><option value="week" selected>Semana</option><option value="month">Mes</option></select></label>
       <label>Recurso<select id="agendaResource"><option value="">Todos los recursos y eventos</option><?php foreach(rc_resources() as $key=>$label): ?><option value="<?= htmlspecialchars($key,ENT_QUOTES,'UTF-8') ?>"><?= htmlspecialchars($label,ENT_QUOTES,'UTF-8') ?></option><?php endforeach; ?><option value="info">Eventos informativos</option></select></label>
       <div class="agenda-actions"><button type="button" class="secondary-button" id="agendaPrev">← Anterior</button><button type="button" class="secondary-button" id="agendaNext">Siguiente →</button><button type="button" class="primary-button" id="agendaReload">Actualizar</button></div>
@@ -121,7 +121,7 @@ $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8');
       <div class="selector-card-icon" aria-hidden="true">▦</div>
       <h2>Eventos empresariales</h2>
       <p>Registra eventos internos y reserva recursos en SharePoint.</p>
-      <a class="primary-button selector-action" href="https://meguesajdjp.sharepoint.com/sites/Operaciones/Lists/Eventos%20Empresariales/NewForm.aspx">Registrar evento empresarial</a>
+      <a class="primary-button selector-action" href="eventos-empresariales.php">Registrar evento empresarial</a>
     </article>
   </section>
 
