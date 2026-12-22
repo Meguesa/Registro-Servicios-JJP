@@ -60,3 +60,44 @@ check($company['events'][0]['resource']==='apodaca-oratorio','Evento empresarial
 $requested=rc_requested_intervals('parque',['tipoServicio'=>'Inhumación','fechaHoraInicio'=>'2026-12-18T10:00:00','fechaHoraFin'=>'2026-12-18T10:30:00']);
 check(rc_iso($requested[0][2])==='2026-12-18T11:00:00','Parque bloquea mínimo una hora');
 echo "Exequias, eventos empresariales y duración mínima: OK\n";
+
+require_once dirname(__DIR__).'/includes/registro-eventos-empresariales.php';
+$schema = [
+    'Title'=>['TypeAsString'=>'Text'], 'TipoEvento'=>['TypeAsString'=>'Choice','Choices'=>['Junta','Capacitación']],
+    'Ubicacion'=>['TypeAsString'=>'Text'], 'Estatus'=>['TypeAsString'=>'Choice','Choices'=>['Programado','Cancelado']],
+    'FechaHoraInicio'=>['TypeAsString'=>'DateTime'], 'FechaHoraFin'=>['TypeAsString'=>'DateTime'],
+    'BloqueaHorario'=>['TypeAsString'=>'Boolean'], 'RecursosBloqueados'=>['TypeAsString'=>'MultiChoice','Choices'=>['Churubusco · Sala 1','Apodaca · Oratorio','Parque · Depósitos y resguardos de cenizas']],
+    'RequiereLimpieza'=>['TypeAsString'=>'Boolean'], 'ModoPrueba'=>['TypeAsString'=>'Boolean'],
+    'Descripcion'=>['TypeAsString'=>'Note'],
+];
+$input = ['Title'=>'Capacitación', 'TipoEvento'=>'Capacitación', 'Ubicacion'=>'Churubusco','Estatus'=>'Programado',
+    'FechaHoraInicio'=>'2026-12-18T10:00','FechaHoraFin'=>'2026-12-18T11:00', 'Descripcion'=>'Actividad interna'];
+$payload = ee_payload($input, $schema);
+check($payload['FechaHoraInicio']==='2026-12-18T16:00:00Z', 'Evento empresarial convierte Monterrey a UTC');
+check($payload['ModoPrueba']===false && !$payload['BloqueaHorario'] && !isset($payload['RecursosBloqueados']), 'Evento informativo sin bloqueo');
+$info = rc_enterprise(['Id'=>8] + $payload, $from, $to);
+check(count($info['events'])===1 && $info['events'][0]['resource']===null, 'Evento informativo visible en calendario');
+check(rc_requested_intervals('empresa',$payload)===[], 'Evento informativo no reserva horarios');
+$input['BloqueaHorario']='1';
+$input['RecursosBloqueados']=['Churubusco · Sala 1','Apodaca · Oratorio','Parque · Depósitos y resguardos de cenizas'];
+$input['RequiereLimpieza']='1';
+$payload = ee_payload($input, $schema);
+$intervals = rc_requested_intervals('empresa',$payload);
+check(count($intervals)===3 && $intervals[0][0]==='churubusco-sala-1' && rc_iso($intervals[0][2])==='2026-12-18T12:00:00', 'Reserva de sala con limpieza');
+check($intervals[1][0]==='apodaca-oratorio' && rc_iso($intervals[1][2])==='2026-12-18T11:00:00', 'Oratorio sin limpieza');
+check($intervals[2][0]==='parque-cenizas', 'Nombre completo de recurso Parque identificado');
+$conflict = false;
+try { rc_check_collisions($intervals, rc_enterprise(['Id'=>9] + $payload, $from, $to)['events']); }
+catch (DomainException $e) { $conflict = true; }
+check($conflict, 'Evento empresarial no puede ocupar recursos ya reservados');
+foreach ([
+    ['FechaHoraFin'=>'2026-12-18T09:00'],
+    ['RecursosBloqueados'=>[]],
+    ['RecursosBloqueados'=>['Inexistente']],
+    ['Estatus'=>'Cancelado']
+] as $override) {
+    $rejected = false;
+    try { ee_payload($override + $input, $schema); } catch (DomainException $e) { $rejected = true; }
+    check($rejected, 'Rechazar evento empresarial inválido');
+}
+echo "Registro de eventos empresariales: OK\n";
