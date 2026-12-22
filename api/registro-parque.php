@@ -369,6 +369,15 @@ try{
     ])['json']['FormDigestValue']??''));
     if($digest==='')throw new RuntimeException('SharePoint no devolvio un FormDigest valido.');
 
+    require_once dirname(__DIR__) . '/includes/registro-disponibilidad.php';
+    try {
+        $calendarLock = rc_guard_write('parque', $payload, $editItemId, $token);
+    } catch (DomainException $error) {
+        rp_json(409, ['ok'=>false, 'message'=>$error->getMessage()]);
+    } catch (Throwable $error) {
+        error_log('Disponibilidad al guardar: ' . $error->getMessage());
+        rp_json(503, ['ok'=>false, 'message'=>'No se pudo comprobar la disponibilidad. Vuelve a intentar guardar.']);
+    }
     if($isEdit){
         $itemId=$editItemId;
         $updateUrl=$siteUrl."/ _api/web/lists/getbytitle('".$listEsc."')/items(".$itemId.")";
@@ -390,6 +399,8 @@ try{
         $itemId=(int)($created['Id']??$created['ID']??0);
         if($itemId<=0)throw new RuntimeException('SharePoint creo el registro, pero no devolvio un ID utilizable.');
     }
+
+    if (is_resource($calendarLock)) fclose($calendarLock);
 
     // Una vez que SharePoint confirmo el alta/modificacion, el registro principal ya
     // esta asegurado. Eliminar el borrador antes de continuar para evitar duplicados

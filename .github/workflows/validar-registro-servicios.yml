@@ -86,6 +86,19 @@ jobs:
           grep -q "Ver documentos" assets/js/mis-servicios.js
           grep -q "SESSION_EXPIRED" api/mis-servicios-api.php
 
+
+      - name: Validar disponibilidad de Capillas y Parque
+        run: |
+          php -l api/disponibilidad.php
+          php -l api/registro-servicio.php
+          php -l api/registro-parque.php
+          php -l includes/registro-disponibilidad.php
+          php -l index.php
+          node --check assets/js/disponibilidad.js
+          php tests/disponibilidad.php
+          node tests/disponibilidad.cjs
+
+
       - name: Preparar navegador de pruebas
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1

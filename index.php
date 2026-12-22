@@ -14,7 +14,7 @@ $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8');
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Registro de Servicios | Jardines de Juan Pablo</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261207-jdjp-ui-v3">
+  <link rel="stylesheet" href="assets/css/styles.css?v=cal-20261221-prod3">
 <link rel="stylesheet" href="/assets/css/account-menu.css">
 </head>
 <body>
@@ -45,6 +45,25 @@ $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8');
   </div>
 </header>
 
+<?php if (($_GET['vista'] ?? '') === 'calendario'): ?>
+<?php require_once __DIR__ . '/includes/registro-disponibilidad.php'; ?>
+<main class="page-shell">
+  <nav class="area-return" aria-label="Navegación"><a class="solicitud-topbar-back" href="/">← Regresar al portal</a></nav>
+  <section class="form-banner"><div><span class="status-pill">OPERACIONES</span><h1>Calendario de servicios y eventos</h1><p>Consulta de horarios registrados en SharePoint.</p></div></section>
+
+  <section class="form-shell agenda-shell" aria-label="Calendario" id="agendaCalendar">
+    <div class="agenda-toolbar">
+      <label>Fecha<input type="date" id="agendaDate" value="<?= (new DateTimeImmutable('now', rc_tz()))->format('Y-m-d') ?>"></label>
+      <label>Vista<select id="agendaView"><option value="day">Día</option><option value="week" selected>Semana</option><option value="month">Mes</option></select></label>
+      <label>Recurso<select id="agendaResource"><option value="">Todos los recursos y eventos</option><?php foreach(rc_resources() as $key=>$label): ?><option value="<?= htmlspecialchars($key,ENT_QUOTES,'UTF-8') ?>"><?= htmlspecialchars($label,ENT_QUOTES,'UTF-8') ?></option><?php endforeach; ?><option value="info">Eventos informativos</option></select></label>
+      <div class="agenda-actions"><button type="button" class="secondary-button" id="agendaPrev">← Anterior</button><button type="button" class="secondary-button" id="agendaNext">Siguiente →</button><button type="button" class="primary-button" id="agendaReload">Actualizar</button></div>
+    </div>
+    <p class="agenda-note">Hora de Monterrey · Las salas incluyen 1 hora de limpieza. Cada cremación ocupa 2 horas.</p>
+    <div id="agendaOutput" aria-live="polite"></div>
+  </section>
+</main>
+<script src="assets/js/disponibilidad.js?v=prod6"></script>
+<?php else: ?>
 <main class="page-shell selector-home">
   <section class="form-banner selector-banner">
     <div>
@@ -84,9 +103,30 @@ $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8');
       <p>Captura nuevos servicios, continúa borradores y consulta los servicios publicados de Parque desde este módulo.</p>
       <a class="primary-button selector-action" href="mis-servicios.php?area=parque">Seleccionar Parque</a>
     </article>
+    <article class="selector-card">
+      <div class="selector-card-top">
+        <span class="selector-card-kicker">CONSULTA</span>
+        <span class="selector-card-status available">Disponible</span>
+      </div>
+      <div class="selector-card-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2m3 0h2"/></svg></div>
+      <h2>Calendario de servicios y eventos</h2>
+      <p>Revisa los horarios ocupados, los tiempos de limpieza y los eventos informativos por día, semana o mes.</p>
+      <a class="primary-button selector-action" href="index.php?vista=calendario">Consultar calendario</a>
+    </article>
+    <article class="selector-card">
+      <div class="selector-card-top">
+        <span class="selector-card-kicker">CAPTURA</span>
+        <span class="selector-card-status available">Disponible</span>
+      </div>
+      <div class="selector-card-icon" aria-hidden="true">▦</div>
+      <h2>Eventos empresariales</h2>
+      <p>Registra eventos internos y reserva recursos en SharePoint.</p>
+      <a class="primary-button selector-action" href="https://meguesajdjp.sharepoint.com/sites/Operaciones/Lists/Eventos%20Empresariales/NewForm.aspx">Registrar evento empresarial</a>
+    </article>
   </section>
 
   <p class="selector-account-note">Sesión activa: <?= $email !== '' ? $email : 'Usuario autenticado' ?>.</p>
 </main>
+<?php endif; ?>
 </body>
 </html>
