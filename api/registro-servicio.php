@@ -1108,6 +1108,15 @@ try {
     $digest = trim((string) ($digestData['FormDigestValue'] ?? ''));
     if ($digest === '') throw new RuntimeException('SharePoint no devolvio un FormDigest valido.');
 
+    require_once dirname(__DIR__) . '/includes/registro-disponibilidad.php';
+    try {
+        $calendarLock = $isTestMode ? null : rc_guard_write('capillas', $payload, $editItemId, $token);
+    } catch (DomainException $error) {
+        rs_json(409, ['ok'=>false, 'message'=>$error->getMessage()]);
+    } catch (Throwable $error) {
+        error_log('Disponibilidad al guardar: ' . $error->getMessage());
+        rs_json(503, ['ok'=>false, 'message'=>'No se pudo comprobar la disponibilidad. Vuelve a intentar guardar.']);
+    }
     if ($isEdit) {
         $itemId = $editItemId;
         $updateUrl = $siteUrl . "/_api/web/lists/getbytitle('" . $listEsc . "')/items(" . $itemId . ")";
@@ -1135,6 +1144,8 @@ try {
         $itemId = (int) ($created['Id'] ?? $created['ID'] ?? 0);
         if ($itemId <= 0) throw new RuntimeException('SharePoint creo el registro, pero no devolvio un ID utilizable.');
     }
+
+    if (is_resource($calendarLock)) fclose($calendarLock);
 
     // El calendario se ejecuta inmediatamente despues de confirmar SharePoint,
     // antes de generar/subir documentos o enviar correos. Asi una falla posterior

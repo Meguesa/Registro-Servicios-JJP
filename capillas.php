@@ -56,7 +56,7 @@ $capillasJsVersion = is_file(__DIR__ . '/assets/js/capillas.js') ? (string)filem
 </header>
 
 <main class="page-shell">
-  <nav class="area-return" aria-label="Navegación de la herramienta"><a class="solicitud-topbar-back" href="<?= isset($_GET['edit']) ? 'mis-servicios.php?view=published' : 'mis-servicios.php' ?>">← Regresar a Mis servicios de Capillas</a></nav>
+  <nav class="area-return" aria-label="Navegación de la herramienta"><a class="solicitud-topbar-back" href="<?= isset($_GET['edit']) ? 'mis-servicios.php?view=published' : 'mis-servicios.php' ?>">← Regresar a Mis servicios de Capillas</a> <a class="solicitud-topbar-back" href="index.php?vista=calendario" target="_blank" rel="noopener">Consultar calendario ↗</a></nav>
   <section class="form-banner">
     <div>
       <span class="status-pill">Capillas</span>
@@ -100,6 +100,7 @@ $capillasJsVersion = is_file(__DIR__ . '/assets/js/capillas.js') ? (string)filem
         <div id="domicilioNota" class="span-2 hidden" role="status" style="font-size:13px;color:#654321;">Servicio de inhumación en domicilio: no se requiere sala ni tiempo de capillas. Captura las fechas de inicio y término normalmente.</div>
         <label id="wrapInicio">Fecha y Hora Inicio<input type="text" name="inicio" id="inicio" class="datetime-picker" placeholder="Ej. 21/09/2026 12:00" autocomplete="off"></label>
         <label id="wrapTermino">Fecha y Hora Término<input type="text" name="termino" id="termino" class="datetime-picker" placeholder="Ej. 21/09/2026 22:00" autocomplete="off"></label>
+        <section class="agenda-check" id="checkSala" aria-live="polite"></section>
         <label id="wrapTiempo">Tiempo de Capillas<select name="tiempoCapillas" id="tiempoCapillas"></select></label>
         <label>Previsión/Uso Inmediato<select name="prevision" id="prevision" required></select></label>
         <label id="wrapTipoAtaud">Tipo de Ataúd/Urna<select name="tipoAtaud" id="tipoAtaud"></select></label>
@@ -166,9 +167,11 @@ $capillasJsVersion = is_file(__DIR__ . '/assets/js/capillas.js') ? (string)filem
           <label class="span-2">Personal de Crematorio<input name="personalCrematorio" id="personalCrematorio" placeholder="Ej. Nombre del responsable"></label>
         </div>
       </div>
+      <section class="agenda-check" id="checkCrematorio" aria-live="polite"></section>
       <div id="inhumacionSection" class="conditional-card">
         <div class="subsection-title"><strong>Inhumación</strong><span>Visible únicamente cuando el servicio es Inhumación.</span></div>
         <label>Fecha y Hora Inhumación<input type="text" name="fechaHoraInhumacion" id="fechaHoraInhumacion" class="datetime-picker" placeholder="Ej. 22/09/2026 10:00" autocomplete="off"></label>
+        <section class="agenda-check" id="checkInhumacion" aria-live="polite" hidden></section>
       </div>
       <div id="operationEmpty" class="empty-state"><strong>Sin datos adicionales para este servicio</strong><span>Continúa al siguiente paso.</span></div>
     </section>
@@ -271,5 +274,6 @@ $capillasJsVersion = is_file(__DIR__ . '/assets/js/capillas.js') ? (string)filem
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="assets/js/capillas.js?v=<?= htmlspecialchars($capillasJsVersion, ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="assets/js/disponibilidad.js?v=prod6"></script>
 </body>
 </html>

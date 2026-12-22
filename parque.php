@@ -71,7 +71,7 @@ $jsVersion = is_file(__DIR__ . '/assets/js/parque.js')
 </header>
 
 <main class="page-shell">
-  <nav class="area-return" aria-label="Navegación de la herramienta"><a class="solicitud-topbar-back" href="<?= isset($_GET['edit']) ? 'mis-servicios.php?area=parque&amp;view=published' : 'mis-servicios.php?area=parque' ?>">← Regresar a Mis servicios de Parque</a></nav>
+  <nav class="area-return" aria-label="Navegación de la herramienta"><a class="solicitud-topbar-back" href="<?= isset($_GET['edit']) ? 'mis-servicios.php?area=parque&amp;view=published' : 'mis-servicios.php?area=parque' ?>">← Regresar a Mis servicios de Parque</a> <a class="solicitud-topbar-back" href="index.php?vista=calendario" target="_blank" rel="noopener">Consultar calendario ↗</a></nav>
   <section class="form-banner">
     <div>
       <span class="status-pill">Parque</span>
@@ -101,6 +101,15 @@ $jsVersion = is_file(__DIR__ . '/assets/js/parque.js')
         <div><h2>Información del servicio</h2><p>Datos principales usados por Eventos Parque y el calendario operativo.</p></div>
       </div>
 
+      <div class="form-grid grid-2">
+        <label>Tipo de Servicio
+          <select name="tipoServicio" id="tipoServicio" required></select>
+        </label>
+        <label>Servicio
+          <select name="servicio" id="servicioParque" required></select>
+        </label>
+      </div>
+
       <div class="form-grid grid-4">
         <label>Fecha Inicio
           <input type="text" name="fechaInicio" id="fechaInicio" class="date-only-picker" placeholder="dd/mm/yyyy" autocomplete="off" required>
@@ -114,6 +123,7 @@ $jsVersion = is_file(__DIR__ . '/assets/js/parque.js')
         <label>Hora Fin
           <input type="time" name="horaFin" id="horaFin" step="300" required>
         </label>
+        <section class="agenda-check span-2" id="checkParqueFechas" aria-live="polite"></section>
       </div>
 
       <div class="form-grid grid-2">
@@ -136,15 +146,6 @@ $jsVersion = is_file(__DIR__ . '/assets/js/parque.js')
       <div class="section-title">
         <span>2</span>
         <div><h2>Propiedad y placas</h2><p>Ubicación de la propiedad y reglas actuales de Nicho, Urna y Granito.</p></div>
-      </div>
-
-      <div class="form-grid grid-2">
-        <label>Tipo de Servicio
-          <select name="tipoServicio" id="tipoServicio" required></select>
-        </label>
-        <label>Servicio
-          <select name="servicio" id="servicioParque" required></select>
-        </label>
       </div>
 
       <div class="form-grid grid-3">
@@ -332,5 +333,6 @@ window.JDJP_PARQUE_INITIAL_DRAFT = <?= json_encode([
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
 </script>
 <script src="assets/js/parque.js?v=<?= htmlspecialchars($jsVersion, ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="assets/js/disponibilidad.js?v=prod6"></script>
 </body>
 </html>
