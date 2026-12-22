@@ -219,17 +219,19 @@ async function checkCapture() {
     false,
     cap,
     'checkCrematorio',
-    /HORARIO BLOQUEADO/
+    /No es obligatorio ni reserva horarios/
   );
 
   await test(
     false,
     {
       ...cap,
-      inicioCrematorio__time: '12:00'
+      inicioCrematorio__date: '',
+      inicioCrematorio__time: ''
     },
     'checkCrematorio',
-    /Sin traslapes/
+    /No es obligatorio ni reserva horarios/,
+    true
   );
 
   await test(

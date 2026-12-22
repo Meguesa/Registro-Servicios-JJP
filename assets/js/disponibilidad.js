@@ -543,7 +543,7 @@
       }];
     }
 
-    const start=getSplit("inicio"),end=getSplit("termino"),crem=getSplit("inicioCrematorio");
+    const start=getSplit("inicio"),end=getSplit("termino");
     const svc=norm(value("servicio")),loc=norm(value("ubicacion")),room=norm(value("sala")).replace(/ /g,"-");
     const direct=svc==="cremacion directa (sin velacion)";
     const key=room&&["churubusco","apodaca"].includes(loc)&&!direct?loc+"-"+room:"";
@@ -576,14 +576,10 @@
        info:direct||loc==="domicilio"?"Este servicio no reserva una sala.":!["churubusco","apodaca"].includes(loc)&&loc?"Ubicación sin regla de bloqueo de sala.":""},
       {
           target: isCrem ? cremTarget : null,
-          startDay: crem.day,
-          endDay: crem.day,
-          start: crem.dt,
-          end: crem.dt ? add(crem.dt, 120) : "",
           buffer: 0,
-          keys: isCrem ? ["crematorio"] : [],
-          label: "Disponibilidad del crematorio",
-          info: ""
+          keys: [],
+          label: "Horario del crematorio",
+          info: "Lo determina el personal de Crematorio. No es obligatorio ni reserva horarios desde Capillas."
       },
       {
           target: internalBurial ? burialTarget : null,

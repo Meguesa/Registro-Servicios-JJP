@@ -543,7 +543,7 @@ function rs_send_plate_email(array $payload, array $plateAttachment, bool $isTes
         . '<strong>Fecha Defuncion:</strong> ' . rs_email_escape($fmtDate($fechaDefuncion)) . '</p>'
         . '<br>'
         . '<p style="color:#c00000;font-style:italic;"><strong>***Tenerla lista para antes de:</strong> '
-        . rs_email_escape($fmtDate($termino))
+        . rs_email_escape($termino === '' ? 'Por confirmar con Crematorio' : $fmtDate($termino))
         . '<strong>***</strong></p>'
         . '</div>';
 
@@ -761,7 +761,8 @@ try {
     }
 
     if ($esCremacion) {
-        foreach (['referenciaCrematorio','inicioCrematorio','personalCrematorio'] as $key) {
+        // Capillas no asigna el horario de cremación. Es un dato opcional.
+        foreach (['referenciaCrematorio','personalCrematorio'] as $key) {
             if (trim((string) ($payload[$key] ?? '')) === '') {
                 rs_json(422, ['ok' => false, 'message' => 'Falta el campo obligatorio de crematorio: ' . $key . '.']);
             }

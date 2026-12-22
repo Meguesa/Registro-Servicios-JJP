@@ -163,7 +163,7 @@ $capillasJsVersion = is_file(__DIR__ . '/assets/js/capillas.js') ? (string)filem
         <div class="subsection-title"><strong>Crematorio</strong><span>Visible únicamente para servicios de cremación.</span></div>
         <div class="form-grid grid-2">
           <label>Referencia Crematorio<input name="referenciaCrematorio" id="referenciaCrematorio" placeholder="Ej. C-123, C587"></label>
-          <label>Fecha y Hora Inicio Crematorio<input type="text" name="inicioCrematorio" id="inicioCrematorio" class="datetime-picker" placeholder="Ej. 22/09/2026 09:00" autocomplete="off"></label>
+          <label>Fecha y Hora Inicio Crematorio (opcional)<input type="text" name="inicioCrematorio" id="inicioCrematorio" class="datetime-picker" placeholder="Ej. 22/09/2026 09:00" autocomplete="off"></label>
           <label class="span-2">Personal de Crematorio<input name="personalCrematorio" id="personalCrematorio" placeholder="Ej. Nombre del responsable"></label>
         </div>
       </div>
@@ -273,7 +273,7 @@ $capillasJsVersion = is_file(__DIR__ . '/assets/js/capillas.js') ? (string)filem
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="assets/js/capillas.js?v=<?= htmlspecialchars($capillasJsVersion, ENT_QUOTES, 'UTF-8') ?>"></script>
-<script src="assets/js/disponibilidad.js?v=prod7"></script>
+<script src="assets/js/capillas.js?v=<?= htmlspecialchars($capillasJsVersion, ENT_QUOTES, 'UTF-8') ?>-crematorio"></script>
+<script src="assets/js/disponibilidad.js?v=prod8-crematorio"></script>
 </body>
 </html>

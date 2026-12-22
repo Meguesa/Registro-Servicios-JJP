@@ -265,7 +265,8 @@ function updateRules(){
 
   toggle("crematorioSection",crem);
   setRequired("referenciaCrematorio",crem);
-  setRequired("inicioCrematorio",crem);
+  // El horario lo determina Crematorio; Capillas puede registrar sin fecha ni hora.
+  setRequired("inicioCrematorio",false);
   setRequired("personalCrematorio",crem);
 
   toggle("inhumacionSection",svc==="Inhumación");

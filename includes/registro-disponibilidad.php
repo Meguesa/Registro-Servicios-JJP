@@ -149,7 +149,16 @@ function rc_normalize(array $row,string $area,array $cancelFields,DateTimeImmuta
         if (!$direct && $isCapilla) $add($room?'Velación / uso de sala':'Sala sin identificar',$room,$start,$end,60);
         elseif (!$direct && ($start || $end)) $add('Evento Capillas',null,$start,$end);
         $cremStart=rc_dt($row['FechayHoraInicioCrematorio']??null);
-        if (rc_is_cremation($type) || ($type==='' && $cremStart)) $add('Cremación','crematorio',$cremStart,$cremStart?->modify('+120 minutes'));
+        // Capillas no gestiona la agenda del crematorio. No bloquear ni generar
+        // incidencias por fechas de cremación ausentes; conservar únicamente
+        // las cremaciones directas con hora conocida como eventos informativos.
+        if ($cremStart && in_array(rc_norm($type),['cremacion directa (con velacion)','cremacion directa (sin velacion)'],true)) {
+            $add('Cremación directa · informativa',null,$cremStart,$cremStart->modify('+120 minutes'));
+            foreach ($events as &$event) {
+                if ($event['kind']==='Cremación directa · informativa') $event['location']='Crematorio';
+            }
+            unset($event);
+        }
         $ex=rc_dt($row['field_44']??null);
         if ($ex && !$direct && (!array_key_exists('Misa', $row) || $row['Misa'] === null || filter_var($row['Misa'], FILTER_VALIDATE_BOOLEAN))) {
             $site = rc_room($location, 'Sala 1');
@@ -366,7 +375,7 @@ function rc_requested_intervals(string $area, array $input): array
     $intervals = [];
     $add = static function (string $resource, $rawStart, $rawEnd, int $cleanup = 0) use (&$intervals): void {
         $start = rc_dt($rawStart);
-        $end = $resource === 'crematorio' ? $start?->modify('+120 minutes') : rc_dt($rawEnd);
+        $end = rc_dt($rawEnd);
         if (!$start || !$end || $start >= $end) {
             throw new DomainException('Revisa las fechas de inicio y término para ' . rc_resources()[$resource] . '.');
         }
@@ -388,7 +397,7 @@ function rc_requested_intervals(string $area, array $input): array
         $resource = rc_room($input['ubicacion'] ?? '', 'Sala 1') === 'apodaca-sala-1' ? 'apodaca-oratorio' : $room;
         if ($resource) $add($resource, $input['horaExequia'] ?? '', $ex ? rc_iso($ex->modify('+60 minutes')) : '');
     }
-    if (rc_is_cremation($type)) $add('crematorio', $input['inicioCrematorio'] ?? '', null);
+    // No reservar crematorio desde Capillas, incluso si se informó una hora.
     if ($type==='inhumacion' && in_array(rc_norm($input['destinoFinal']??''),['jardines de juan pablo','inhumacion jardines de juan pablo'],true)) { $inh=rc_dt($input['fechaHoraInhumacion']??''); $add('parque-inhumacion',$input['fechaHoraInhumacion']??'',$inh?rc_iso($inh->modify('+60 minutes')):''); } return $intervals;
 }
 
