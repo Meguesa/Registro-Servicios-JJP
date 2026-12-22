@@ -117,7 +117,7 @@ $capillasJsVersion = is_file(__DIR__ . '/assets/js/capillas.js') ? (string)filem
         <label id="wrapExequiaToggle" class="switch-card"><div><strong>Lleva exequia?</strong><small>Actívalo para capturar fecha y hora.</small></div><input type="checkbox" name="llevaExequia" id="llevaExequia"></label>
         <label class="switch-card"><div><strong>Requiere Placa de Urna?</strong><small>Conserva el comportamiento actual del registro.</small></div><input type="checkbox" name="requierePlaca" id="requierePlaca"></label>
       </div>
-      <div id="wrapExequia" class="conditional-box"><label>Fecha y Hora Exequia<input type="text" name="horaExequia" id="horaExequia" class="datetime-picker" placeholder="Ej. 21/09/2026 18:00" autocomplete="off"></label></div>
+      <div id="wrapExequia" class="conditional-box"><label>Fecha y Hora Exequia<input type="text" name="horaExequia" id="horaExequia" class="datetime-picker" placeholder="Ej. 21/09/2026 18:00" autocomplete="off"></label><section class="agenda-check" id="checkExequia" aria-live="polite"></section></div>
       <div class="reference-summary">
         <div><span>Código de Servicio</span><strong id="codigoServicio">—</strong></div>
         <div><span>Ataúd/Urna</span><strong id="codigoAtaud">—</strong></div>
@@ -274,6 +274,6 @@ $capillasJsVersion = is_file(__DIR__ . '/assets/js/capillas.js') ? (string)filem
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="assets/js/capillas.js?v=<?= htmlspecialchars($capillasJsVersion, ENT_QUOTES, 'UTF-8') ?>"></script>
-<script src="assets/js/disponibilidad.js?v=prod6"></script>
+<script src="assets/js/disponibilidad.js?v=prod7"></script>
 </body>
 </html>

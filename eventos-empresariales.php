@@ -161,6 +161,7 @@ $selected = is_array($values['RecursosBloqueados'] ?? null) ? $values['RecursosB
         <label><input type="checkbox" name="BloqueaHorario" value="1" id="eeBlock" <?= $blocked ? 'checked' : '' ?>> Bloquear horario para este evento</label>
       </div>
       <div id="eeResources">
+        <p><a href="index.php?vista=calendario&amp;recurso=apodaca-oratorio" target="_blank" rel="noopener">Consultar disponibilidad del Oratorio de Apodaca ↗</a></p>
         <p>Selecciona los recursos que ocupará el evento.</p>
         <div class="form-grid grid-2 ee-options">
           <?php foreach (ee_choices($schema, 'RecursosBloqueados') as $resource):

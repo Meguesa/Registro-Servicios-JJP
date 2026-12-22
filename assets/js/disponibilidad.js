@@ -140,7 +140,7 @@
         for(const k of keys){
           const ev=rows(d,k);
           const unknown=data.issues.some(i=>!i.resource||i.resource===k);
-          if(days.length>1&&!key&&!ev.length&&!unknown)continue;
+          if(days.length>1&&!key&&!ev.length&&!unknown&&k!=="apodaca-oratorio")continue;
           grid.append(node("span",data.resources[k]||"Informativos","av-name"),lane(d,ev,null,unknown,data.resources));shown++;
         }
         if(!shown)grid.append(node("span","Sin eventos registrados","av-empty"));
@@ -155,7 +155,8 @@
     const crem = s.target === el("checkCrematorio");
     const burial = s.target === el("checkInhumacion");
 
-    const base = burial
+    const exequia = s.target === el("checkExequia");
+    const base = exequia ? "horaExequia" : burial
         ? "fechaHoraInhumacion"
         : crem
             ? "inicioCrematorio"
@@ -184,7 +185,7 @@
       mode.set(s.target,"end");cursor.set(s.target,end.slice(0,10));
       return;
     }
-    if(!crem && !burial && !isEnd){
+    if(!crem && !burial && !exequia && !isEnd){
       for(const item of specs())if(item.target&&(park||item.target===s.target)){
         mode.set(item.target,"end");cursor.set(item.target,day);
       }
@@ -193,7 +194,8 @@
   function picker(parent,s,key,events,incomplete,resources){
     const crem = key === "crematorio";
     const burial = s.target === el("checkInhumacion");
-    const fixedDuration = crem ? 120 : burial ? 60 : 0;
+    const exequia = s.target === el("checkExequia");
+    const fixedDuration = crem ? 120 : (burial || exequia) ? 60 : 0;
     const independentPark = park;
     const box=node("div",undefined,"av-picker");
     const chosen=cursor.get(s.target)||s.startDay;
@@ -244,7 +246,7 @@
       hours.append(
           node(
               "small",
-              burial
+              exequia ? "Inicio de exequias · 1 hora" : burial
                   ? "Inicio de inhumación · 1 hora"
                   : crem
                       ? "Inicio de cremación · 2 horas"
@@ -524,7 +526,13 @@
       cremTarget.hidden=!isCrem;
       cremTarget.style.display=isCrem?"":"none";
     }
+    const ex=getSplit("horaExequia");
+    const exTarget=el("checkExequia");
+    const exActive=!direct && !!el("llevaExequia")?.checked;
+    const exKey=loc==="apodaca"?"apodaca-oratorio":loc==="churubusco"?key:"";
+    if(exTarget) exTarget.hidden=!exActive;
     return [
+      {target:exActive?exTarget:null,startDay:ex.day,endDay:ex.dt?add(ex.dt,60).slice(0,10):ex.day,start:ex.dt,end:ex.dt?add(ex.dt,60):"",buffer:0,keys:exKey?[exKey]:[],label:"Disponibilidad de exequias",info:loc==="domicilio"?"Exequias en domicilio: sin reserva de espacio.":""},
       {target:el("checkSala"),startDay:start.day,endDay:end.day,start:start.dt,end:end.dt,buffer:60,keys:key?[key]:[],label:"Disponibilidad de sala",
        info:direct||loc==="domicilio"?"Este servicio no reserva una sala.":!["churubusco","apodaca"].includes(loc)&&loc?"Ubicación sin regla de bloqueo de sala.":""},
       {
@@ -636,7 +644,7 @@
               .test(fieldId);
 
       const isRegularField =
-          /^(servicio|servicioParque|ubicacion|sala|inicio|termino|inicioCrematorio|fechaInicio|horaInicio|fechaFin|horaFin|tipoServicio)(__(date|time))?$/
+          /^(servicio|servicioParque|ubicacion|sala|llevaExequia|horaExequia|inicio|termino|inicioCrematorio|fechaInicio|horaInicio|fechaFin|horaFin|tipoServicio)(__(date|time))?$/
               .test(fieldId);
 
       if (

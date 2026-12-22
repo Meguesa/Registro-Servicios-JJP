@@ -101,3 +101,18 @@ foreach ([
     check($rejected, 'Rechazar evento empresarial inválido');
 }
 echo "Registro de eventos empresariales: OK\n";
+
+$cap['field_39']='Apodaca';
+$cap['Misa']=false;
+check(count(array_filter(rc_normalize($cap,'capillas',[],$from,$to)['events'],fn($e)=>$e['kind']==='Exequias'))===0,'Exequia desactivada no bloquea');
+$cap['Misa']=true;
+$exEvents=rc_normalize($cap,'capillas',[],$from,$to)['events'];
+$req=rc_requested_intervals('empresa',['Id'=>99,'Title'=>'Junta','FechaHoraInicio'=>'2026-12-18T17:30:00','FechaHoraFin'=>'2026-12-18T18:30:00','BloqueaHorario'=>true,'RecursosBloqueados'=>['Oratorio']]);
+$conflict=false;
+try { rc_check_collisions($req,$exEvents); } catch (DomainException $e) { $conflict=true; }
+check($conflict,'Exequia bloquea evento empresarial en Oratorio');
+$req=rc_requested_intervals('capillas',['ubicacion'=>'Apodaca','sala'=>'Sala 2','servicio'=>'Inhumación','inicio'=>'2026-12-18T10:00','termino'=>'2026-12-18T20:00','llevaExequia'=>true,'horaExequia'=>'2026-12-18T10:30']);
+$conflict=false;
+try { rc_check_collisions($req,$company['events']); } catch (DomainException $e) { $conflict=true; }
+check($conflict,'Evento empresarial bloquea exequia en Oratorio');
+echo "Bloqueos cruzados Oratorio: OK\n";

@@ -361,6 +361,11 @@ function rs_calendar_create_event(array $payload, array $sharePointConfig): arra
         $ubicacion = trim((string)($payload['ubicacion'] ?? ''));
         $sala = trim((string)($payload['sala'] ?? ''));
 
+        if (in_array(rs_calendar_norm($ubicacion), ['apodaca','aguafria','capillaaguafria','capillasaguafria','capillasapodaca'], true)) {
+            $ubicacion = 'Apodaca';
+            $sala = 'Oratorio';
+        }
+
         $exequiaParts = array_values(array_filter([
             $fallecido !== '' ? 'Exequia: ' . $fallecido : 'Exequia',
             $ubicacion,

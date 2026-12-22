@@ -55,14 +55,14 @@ $email = htmlspecialchars((string)($user['email'] ?? ''), ENT_QUOTES, 'UTF-8');
     <div class="agenda-toolbar">
       <label>Fecha<input type="date" id="agendaDate" value="<?= (rc_day(is_string($_GET['fecha'] ?? null) ? $_GET['fecha'] : '') ?? new DateTimeImmutable('now', rc_tz()))->format('Y-m-d') ?>"></label>
       <label>Vista<select id="agendaView"><option value="day">Día</option><option value="week" selected>Semana</option><option value="month">Mes</option></select></label>
-      <label>Recurso<select id="agendaResource"><option value="">Todos los recursos y eventos</option><?php foreach(rc_resources() as $key=>$label): ?><option value="<?= htmlspecialchars($key,ENT_QUOTES,'UTF-8') ?>"><?= htmlspecialchars($label,ENT_QUOTES,'UTF-8') ?></option><?php endforeach; ?><option value="info">Eventos informativos</option></select></label>
+      <label>Recurso<select id="agendaResource"><option value="">Todos los recursos y eventos</option><?php foreach(rc_resources() as $key=>$label): ?><option value="<?= htmlspecialchars($key,ENT_QUOTES,'UTF-8') ?>" <?= ($_GET['recurso'] ?? '') === $key ? 'selected' : '' ?>><?= htmlspecialchars($label,ENT_QUOTES,'UTF-8') ?></option><?php endforeach; ?><option value="info">Eventos informativos</option></select></label>
       <div class="agenda-actions"><button type="button" class="secondary-button" id="agendaPrev">← Anterior</button><button type="button" class="secondary-button" id="agendaNext">Siguiente →</button><button type="button" class="primary-button" id="agendaReload">Actualizar</button></div>
     </div>
     <p class="agenda-note">Hora de Monterrey · Las salas incluyen 1 hora de limpieza. Cada cremación ocupa 2 horas.</p>
     <div id="agendaOutput" aria-live="polite"></div>
   </section>
 </main>
-<script src="assets/js/disponibilidad.js?v=prod6"></script>
+<script src="assets/js/disponibilidad.js?v=prod7"></script>
 <?php else: ?>
 <main class="page-shell selector-home">
   <section class="form-banner selector-banner">

@@ -151,7 +151,7 @@ function rc_normalize(array $row,string $area,array $cancelFields,DateTimeImmuta
         $cremStart=rc_dt($row['FechayHoraInicioCrematorio']??null);
         if (rc_is_cremation($type) || ($type==='' && $cremStart)) $add('Cremación','crematorio',$cremStart,$cremStart?->modify('+120 minutes'));
         $ex=rc_dt($row['field_44']??null);
-        if ($ex && !$direct) {
+        if ($ex && !$direct && (!array_key_exists('Misa', $row) || $row['Misa'] === null || filter_var($row['Misa'], FILTER_VALIDATE_BOOLEAN))) {
             $site = rc_room($location, 'Sala 1');
             $resource = $site === 'apodaca-sala-1' ? 'apodaca-oratorio' : $room;
             $add('Exequias', $resource, $ex, $ex->modify('+60 minutes'));
@@ -244,7 +244,7 @@ function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyAre
     $defs = [
         'capillas' => [
             'Eventos%20Capillas',
-            'Id,field_1,field_32,field_36,field_37,field_39,field_40,field_44,field_52,FechayHoraInicioCrematorio,FechayHoraInhumaci_x00f3_n,ModoPrueba'
+            'Id,field_1,field_32,field_36,field_37,field_39,field_40,field_44,Misa,field_52,FechayHoraInicioCrematorio,FechayHoraInhumaci_x00f3_n,ModoPrueba'
         ],
 
         'parque' => [
@@ -262,7 +262,7 @@ function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyAre
         $fields=iterator_to_array(rc_sp_pages($list.'/fields?'.http_build_query(['$select'=>'InternalName,Title,TypeAsString','$top'=>500],'','&',PHP_QUERY_RFC3986),$token),false);
         $cancel=rc_cancel_fields($fields);
         $names=array_column($fields,'InternalName');
-        foreach (['field_44'] as $optional) {
+        foreach (['field_44','Misa'] as $optional) {
             if ($area==='capillas' && !in_array($optional,$names,true)) {
                 $select=str_replace(','.$optional,'',$select);
                 $warnings[]='Falta una columna de eventos informativos en Capillas. Revisar la configuración.';
@@ -358,9 +358,10 @@ function rc_requested_intervals(string $area, array $input): array
     if ($room && $type !== 'cremacion directa (sin velacion)') {
         $add($room, $input['inicio'] ?? '', $input['termino'] ?? '', 60);
     }
-    if ($type !== 'cremacion directa (sin velacion)' && !empty($input['llevaExequia']) && rc_room($input['ubicacion'] ?? '', 'Sala 1') === 'apodaca-sala-1') {
+    if ($type !== 'cremacion directa (sin velacion)' && !empty($input['llevaExequia'])  ) {
         $ex = rc_dt($input['horaExequia'] ?? '');
-        $add('apodaca-oratorio', $input['horaExequia'] ?? '', $ex ? rc_iso($ex->modify('+60 minutes')) : '');
+        $resource = rc_room($input['ubicacion'] ?? '', 'Sala 1') === 'apodaca-sala-1' ? 'apodaca-oratorio' : $room;
+        if ($resource) $add($resource, $input['horaExequia'] ?? '', $ex ? rc_iso($ex->modify('+60 minutes')) : '');
     }
     if (rc_is_cremation($type)) $add('crematorio', $input['inicioCrematorio'] ?? '', null);
     if ($type==='inhumacion' && in_array(rc_norm($input['destinoFinal']??''),['jardines de juan pablo','inhumacion jardines de juan pablo'],true)) { $inh=rc_dt($input['fechaHoraInhumacion']??''); $add('parque-inhumacion',$input['fechaHoraInhumacion']??'',$inh?rc_iso($inh->modify('+60 minutes')):''); } return $intervals;

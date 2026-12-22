@@ -994,7 +994,7 @@ try {
     rs_add_value($sp, $fieldIndex, ['field_37', 'Fecha y Hora Termino', 'Fecha y Hora Término'], rs_local_datetime_to_utc((string) ($payload['termino'] ?? '')));
     rs_add_value($sp, $fieldIndex, ['Misa', 'Lleva exequia', 'Lleva exequia?'], (bool) ($payload['llevaExequia'] ?? false), false);
     rs_add_value($sp, $fieldIndex, ['field_45', 'Tiempo de Capillas'], trim((string) ($payload['tiempoCapillas'] ?? '')));
-    rs_add_value($sp, $fieldIndex, ['field_44', 'Hora Misa', 'Fecha y Hora Exequia'], rs_local_datetime_to_utc((string) ($payload['horaExequia'] ?? '')));
+    rs_add_value($sp, $fieldIndex, ['field_44', 'Hora Misa', 'Fecha y Hora Exequia'], !empty($payload['llevaExequia']) ? rs_local_datetime_to_utc((string) ($payload['horaExequia'] ?? '')) : null);
     rs_add_value($sp, $fieldIndex, ['field_9', 'Prevision/Uso Inmediato', 'Previsión/Uso Inmediato'], trim((string) ($payload['prevision'] ?? '')));
     rs_add_value($sp, $fieldIndex, ['field_49', 'Tipo de Ataud/Urna', 'Tipo de Ataúd/Urna'], trim((string) ($payload['tipoAtaud'] ?? '')));
     rs_add_value($sp, $fieldIndex, ['field_48', 'Numero de Servicio', 'Número de Servicio'], trim((string) ($payload['numeroServicio'] ?? '')));
