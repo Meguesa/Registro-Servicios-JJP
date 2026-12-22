@@ -2,6 +2,10 @@ name: Validar Registro de Servicios sin desplegar
 on:
   pull_request:
     paths:
+      - 'eventos-empresariales.php'
+      - 'includes/registro-eventos-empresariales.php'
+      - 'includes/registro-disponibilidad.php'
+      - 'tests/disponibilidad.php'
       - 'api/publicado-detalle.php'
       - 'api/mis-servicios-api.php'
       - 'api/registro-servicio.php'
@@ -87,8 +91,10 @@ jobs:
           grep -q "SESSION_EXPIRED" api/mis-servicios-api.php
 
 
-      - name: Validar disponibilidad de Capillas y Parque
+      - name: Validar disponibilidad y eventos empresariales
         run: |
+          php -l eventos-empresariales.php
+          php -l includes/registro-eventos-empresariales.php
           php -l api/disponibilidad.php
           php -l api/registro-servicio.php
           php -l api/registro-parque.php
