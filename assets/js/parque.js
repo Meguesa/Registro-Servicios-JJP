@@ -163,7 +163,7 @@ function rsUxShowConfirmation(result,lines,area){
   card.tabIndex=-1;
   const title=result.modified===true?"Servicio modificado correctamente":"Servicio registrado correctamente";
   card.append(rsUxNode("div","✓","rs-confirmation-mark"),rsUxNode("h2",title),rsUxNode("p","ID de SharePoint: "+String(result.itemId||"—"),"rs-confirmation-id"));
-  const warnings=lines.filter(line=>/ERROR|NO ENVIADO|NO CREADO|NO DISPARADO|PROCESANDO EN SEGUNDO PLANO/i.test(line));
+  const warnings=lines.filter(line=>/AVISO:|ERROR|NO ENVIADO|NO CREADO|NO DISPARADO|PROCESANDO EN SEGUNDO PLANO/i.test(line));
   card.append(rsUxNode("p",warnings.length
     ?"El registro quedó guardado. Revisa los avisos o procesos pendientes antes de reenviar notificaciones."
     :"El registro quedó guardado. Consulta el detalle de los procesos realizados."));
@@ -436,6 +436,7 @@ function payload(){
     velacion:fieldValue("velacion"),
     previsionUsoInmediato:fieldValue("previsionUsoInmediato"),
     tipoServicio:fieldValue("tipoServicio"),
+    idServicioCapillas:fieldValue("idServicioCapillas"),
     servicio:fieldValue("servicio"),
     asistenteFunerarioTexto:fieldValue("asistenteFunerarioTexto"),
     numeroContrato:fieldValue("numeroContrato"),
@@ -512,6 +513,7 @@ form.addEventListener("submit",async e=>{
       "Lista: Eventos Parque"
     ];
 
+    if(result.vinculacion?.warning)lines.push("AVISO: "+result.vinculacion.warning);
     if(result.backgroundProcessing===true){
       lines.push("Automatizaciones: PROCESANDO EN SEGUNDO PLANO");
     }else{
@@ -585,6 +587,7 @@ function applyParqueDraft(p){
   ].forEach(k=>setParqueField(k,p[k]??""));
   setParqueField("requiereCambioUrna",!!p.requiereCambioUrna);
   setParqueField("requiereReubicacion",!!p.requiereReubicacion);
+  setParqueField("idServicioCapillas",p.idServicioCapillas??"");
   syncTipoPlacaPorServicio();
   syncPropertyRules();
   syncReubicacion();

@@ -317,6 +317,7 @@ $jsVersion = is_file(__DIR__ . '/assets/js/parque.js')
         <button type="submit" class="primary-button hidden" id="submitBtn">Registrar servicio</button>
       </div>
     </div>
+    <input type="hidden" id="idServicioCapillas" name="idServicioCapillas" value="">
     <input type="hidden" id="draftId" name="draftId" value="">
     <input type="hidden" id="editItemId" name="editItemId" value="">
     <p id="status" class="status">Listo para registrar en SharePoint.</p>
@@ -332,7 +333,7 @@ window.JDJP_PARQUE_INITIAL_DRAFT = <?= json_encode([
     'error'=>$draftError,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
 </script>
-<script src="assets/js/parque.js?v=<?= htmlspecialchars($jsVersion, ENT_QUOTES, 'UTF-8') ?>"></script>
-<script src="assets/js/disponibilidad.js?v=prod6"></script>
+<script src="assets/js/parque.js?v=<?= htmlspecialchars($jsVersion, ENT_QUOTES, 'UTF-8') ?>-vinculacion"></script>
+<script src="assets/js/disponibilidad.js?v=prod7-vinculacion"></script>
 </body>
 </html>

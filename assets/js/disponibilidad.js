@@ -432,23 +432,62 @@
   const park = !!el("parqueForm");
   if(park && el("tipoServicio") && el("servicioParque")?.closest(".form-grid")){
     const grid=el("servicioParque").closest(".form-grid"), wrap=node("div",undefined,"form-grid grid-2"), label=node("label","Servicio existente de Capillas","span-2");
-    const select=node("select"), hint=node("small","Consulta de reservaciones; guardado vinculado aún no habilitado.","hint");
-    select.id="idServicioCapillas"; select.name="idServicioCapillas"; label.append(select,hint); wrap.append(label); grid.after(wrap);
+    const select=node("select"), hint=node("small","Selecciona un servicio de Capillas o registra uno independiente.","hint");
+    const linked=el("idServicioCapillas");
+    if(!linked)throw new Error("Falta el campo de vinculación de Parque.");
+    select.id="selectorServicioCapillas"; label.append(select,hint); wrap.append(label); grid.after(wrap);
     const pending=new Map(); let version=0;
-    async function reloadServices(){
-      const ticket=++version, visible=norm(value("tipoServicio"))==="inhumacion", previous=select.value;
-      wrap.hidden=!visible; wrap.style.display=visible?"":"none"; pending.clear(); select.replaceChildren(new Option("Registrar servicio independiente",""));
-      if(!visible){select.disabled=false;return;}
-      select.disabled=true;
-      try{const from=today(), data=await load(from,dayShift(from,32),true); if(ticket!==version)return;
-        for(const e of data.events.filter(e=>e.status==="reservado"&&e.resource==="parque-inhumacion"&&Number(e.idServicioCapillas)>0&&e.end>from+"T00:00:00").sort((a,b)=>a.start.localeCompare(b.start))){const id=String(e.idServicioCapillas);if(pending.has(id))continue;pending.set(id,e);select.append(new Option((e.reference||"Servicio #"+id)+" · "+timeLabel(e.start),id));}
-        if(pending.has(previous))select.value=previous;
-        hint.textContent=pending.size?"Selecciona una reservación pendiente. Guardado vinculado aún no habilitado.":"No hay reservaciones pendientes en los próximos 32 días.";
-      }catch(e){if(ticket===version)hint.textContent="No fue posible consultar las reservaciones.";}finally{if(ticket===version)select.disabled=false;}
+    function showPrevious(){
+      const id=linked.value;
+      if(!id)return;
+      if(!Array.from(select.options).some(o=>o.value===id))
+        select.append(new Option("Servicio de Capillas #"+id+" · verificar vinculación",id));
+      select.value=id;
     }
-    select.addEventListener("change",()=>{const e=pending.get(select.value);for(const [id,dt] of [["fechaInicio",e?.start],["horaInicio",e?.start],["fechaFin",e?.end],["horaFin",e?.end]]){const f=el(id);if(!f)continue;if(!dt){f._flatpickr?.clear(false);f.value="";}else if(id.startsWith("fecha")){const d=dt.slice(0,10);if(f._flatpickr)f._flatpickr.setDate(d,true,"Y-m-d");else f.value=d.split("-").reverse().join("/");}else f.value=dt.slice(11,16);f.dispatchEvent(new Event("change",{bubbles:true}));}const target=el("checkParqueFechas");if(target){mode.set(target,"start");if(e)cursor.set(target,e.start.slice(0,10));else cursor.delete(target);}refresh();});
-    form.addEventListener("submit",e=>{if(select.value){e.preventDefault();e.stopImmediatePropagation();alert("El guardado vinculado todavía no está habilitado.");}},true);
-    el("tipoServicio").addEventListener("change",reloadServices); el("resetBtn")?.addEventListener("click",()=>setTimeout(reloadServices,0)); reloadServices();
+    async function reloadServices(){
+      const ticket=++version, visible=norm(value("tipoServicio"))==="inhumacion";
+      wrap.hidden=!visible; wrap.style.display=visible?"":"none";
+      pending.clear(); select.replaceChildren(new Option("Registrar servicio independiente",""));
+      if(!visible){select.disabled=false;return;}
+      showPrevious(); select.disabled=true;
+      hint.textContent="Consultando reservaciones…";
+      try{
+        const from=today(), data=await load(from,dayShift(from,32),true);
+        if(ticket!==version)return;
+        for(const e of data.events.filter(e=>e.resource==="parque-inhumacion"&&Number(e.idServicioCapillas)>0&&
+          (e.status==="reservado" || (e.status==="confirmado" && e.record==="parque:"+value("editItemId")))).sort((a,b)=>a.start.localeCompare(b.start))){
+          const id=String(e.idServicioCapillas);if(pending.has(id))continue;
+          pending.set(id,e);
+          const label=(e.reference||"Servicio #"+id)+" · "+timeLabel(e.start);
+          const existing=Array.from(select.options).find(o=>o.value===id);
+          if(existing)existing.textContent=label;else select.append(new Option(label,id));
+        }
+        // El borrador o detalle publicado puede terminar de cargar durante la consulta.
+        showPrevious();
+        hint.textContent=linked.value&&!pending.has(linked.value)
+          ? "Se conserva la vinculación guardada; el servidor verificará que siga siendo válida."
+          : (pending.size?"Selecciona una reservación pendiente o registra un servicio independiente.":"No hay reservaciones pendientes en los próximos 32 días.");
+      }catch(e){if(ticket===version){showPrevious();hint.textContent="No fue posible consultar las reservaciones. La vinculación guardada se conserva.";}}
+      finally{if(ticket===version)select.disabled=false;}
+    }
+    select.addEventListener("change",()=>{
+      linked.value=select.value;
+      const e=pending.get(select.value);
+      if(select.value&&!e){refresh();return;}
+      for(const [id,dt] of [["fechaInicio",e?.start],["horaInicio",e?.start],["fechaFin",e?.end],["horaFin",e?.end]]){
+        const f=el(id);if(!f)continue;
+        if(!dt){f._flatpickr?.clear(false);f.value="";}
+        else if(id.startsWith("fecha")){const d=dt.slice(0,10);if(f._flatpickr)f._flatpickr.setDate(d,false,"Y-m-d");else f.value=d.split("-").reverse().join("/");}
+        else f.value=dt.slice(11,16);
+        f.dispatchEvent(new Event("change",{bubbles:true}));
+      }
+      const target=el("checkParqueFechas");if(target){mode.set(target,"start");if(e)cursor.set(target,e.start.slice(0,10));else cursor.delete(target);}
+      refresh();
+    });
+    linked.addEventListener("change",()=>{showPrevious();if(!linked.value)select.value="";reloadServices();refresh();});
+    el("tipoServicio").addEventListener("change",e=>{if(e.isTrusted&&norm(value("tipoServicio"))!=="inhumacion")linked.value="";reloadServices();});
+    el("resetBtn")?.addEventListener("click",()=>setTimeout(reloadServices,0));
+    reloadServices();
   }
   function specs(){
 
@@ -593,7 +632,7 @@
         for(const key of s.keys){
           s.target.append(node("h4",d.resources[key]||key));
 
-          const events = d.events.filter(e => e.resource === key && e.start < s.to + "T00:00:00" && e.blockedUntil > s.from + "T00:00:00" && !(park && key === "parque-inhumacion" && Number(value("idServicioCapillas")) > 0 && e.status === "reservado" && Number(e.idServicioCapillas) === Number(value("idServicioCapillas"))));
+          const events = d.events.filter(e => e.resource === key && e.start < s.to + "T00:00:00" && e.blockedUntil > s.from + "T00:00:00" && !(park && value("editItemId") && e.record === "parque:"+value("editItemId")) && !(park && key === "parque-inhumacion" && Number(value("idServicioCapillas")) > 0 && e.status === "reservado" && Number(e.idServicioCapillas) === Number(value("idServicioCapillas"))));
           const incomplete=warnings(s.target,d,key);
           if(s.start&&s.end&&s.end>s.start){
             const candidateEnd=park && s.end<add(s.start,60)?add(s.start,60):add(s.end,s.buffer);

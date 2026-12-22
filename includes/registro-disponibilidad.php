@@ -237,7 +237,7 @@ function rc_sp_pages(string $url,string $token): Generator {
     }
     throw new RuntimeException('No se completó la lectura de los registros');
 }
-function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyArea=null, int $exclude=0, ?string $token=null): array {
+function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyArea=null, int $exclude=0, ?string $token=null, ?array &$linkContext=null): array {
     $token ??= rs_sharepoint_token(rs_sharepoint_config(),'meguesajdjp.sharepoint.com');
     $base='https://meguesajdjp.sharepoint.com/sites/Operaciones/_api/web/lists';
 
@@ -256,6 +256,7 @@ function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyAre
     $events = [];
     $issues = [];
     $warnings = [];
+    $confirmed = [];
     foreach ($defs as $area=>[$id,$select]) {
         // Consultar ambas areas; excluir solamente el registro que se esta editando.
         $list=$base."/getbytitle('$id')";
@@ -268,12 +269,29 @@ function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyAre
                 $warnings[]='Falta una columna de eventos informativos en Capillas. Revisar la configuración.';
             }
         }
+        if ($linkContext !== null && $area==='capillas') $select.=',field_2';
         if (!$cancel) $warnings[]='No se identificó una columna de cancelación en '.$area.'.';
         if ($cancel) $select.=','.implode(',',array_keys($cancel));
         // Orden por ID y paginación completa: no depender de filtros de fecha posiblemente no indexados.
         $url=$list.'/items?'.http_build_query(['$select'=>$select,'$orderby'=>'Id asc','$top'=>500],'','&',PHP_QUERY_RFC3986);
 
         foreach (rc_sp_pages($url, $token) as $row) {
+            $rowId=(int)($row['Id']??0);
+            $active=!rc_excluded($row,$cancel);
+            $linkedId=$area==='parque'?(int)($row['IdServicioCapillas']??0):0;
+            if ($linkContext !== null) {
+                if ($area==='capillas' && $rowId===(int)$linkContext['requested']) {
+                    $linkContext['source']=$active?$row:null;
+                }
+                if ($area==='parque') {
+                    if ($rowId===$exclude && $onlyArea==='parque') {
+                        $linkContext['edited']=$row;
+                    }
+                    if ($active && $linkedId>0 && $linkedId===(int)$linkContext['requested']) {
+                        $linkContext['existing'][]=$rowId;
+                    }
+                }
+            }
 
             if (
                 $onlyArea === $area
@@ -281,6 +299,14 @@ function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyAre
                 && (int)$row['Id'] === $exclude
             ) {
                 continue;
+            }
+
+            // Contar confirmaciones aunque su horario quede fuera de la ventana consultada.
+            // Así una reprogramación no deja una reserva fantasma en el día anterior.
+            if ($area==='parque' && $active && $linkedId>0 && rc_park_resource($row['TipodeServicio']??'')==='parque-inhumacion') {
+                $ps=rc_dt($row['FechaHoraInicio']??null);
+                $pe=rc_dt($row['FechaHoraFin']??null);
+                if ($ps && $pe && $pe>$ps) $confirmed[$linkedId]=($confirmed[$linkedId]??0)+1;
             }
 
             $normalized = rc_normalize(
@@ -308,7 +334,6 @@ function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyAre
         array_push($events,...$result['events']);
         array_push($issues,...$result['issues']);
     }
-    $confirmed = []; foreach ($events as $e) { if (($e['status']??'')==='confirmado' && ($e['resource']??'')==='parque-inhumacion' && (int)($e['idServicioCapillas']??0)>0) { $id=(int)$e['idServicioCapillas']; $confirmed[$id]=($confirmed[$id]??0)+1; } }
     $events=array_values(array_filter($events,static fn($e)=>!(($e['status']??'')==='reservado' && ($e['resource']??'')==='parque-inhumacion' && ($confirmed[(int)($e['idServicioCapillas']??0)]??0)===1)));
     usort(
         $events,
@@ -383,11 +408,41 @@ function rc_check_collisions(array $requested, array $events): void
     }
 }
 
-function rc_guard_write(string $area, array $input, int $exclude, string $token)
+/** Validate a link against current SharePoint records, never against only the user's selected interval. */
+function rc_validate_park_link(array $input, int $exclude, array $context): ?array
+{
+    $raw=$input['idServicioCapillas']??'';
+    if ((!is_string($raw) && !is_int($raw)) || ((string)$raw!=='' && !preg_match('/^[1-9][0-9]{0,9}$/D',(string)$raw))) {
+        throw new DomainException('Identificador de servicio de Capillas no válido.');
+    }
+    $id=(int)$raw;
+    $edited=$context['edited']??null;
+    if ($exclude>0 && !$edited) throw new DomainException('No se encontró el servicio de Parque que deseas modificar.');
+    $old=(int)($edited['IdServicioCapillas']??0);
+    if ($old>0 && $old!==$id) throw new DomainException('Este servicio ya está vinculado a Capillas; conserva su vinculación al modificarlo.');
+    if (!$id) return null;
+    if (rc_park_resource($input['tipoServicio']??'')!=='parque-inhumacion') throw new DomainException('Solo se pueden vincular inhumaciones de Capillas.');
+    $row=$context['source']??null;
+    if (!$row || rc_norm($row['field_32']??'')!=='inhumacion' ||
+        !in_array(rc_norm($row['field_52']??''),['jardines de juan pablo','inhumacion jardines de juan pablo'],true) ||
+        !($start=rc_dt($row['FechayHoraInhumaci_x00f3_n']??null))) {
+        throw new DomainException('La reservación de Capillas ya no está disponible o no corresponde a una inhumación en Jardines de Juan Pablo.');
+    }
+    if (rc_norm($row['field_2']??'')==='' || rc_norm($row['field_2']??'')!==rc_norm($input['fallecido']??'')) {
+        throw new DomainException('El fallecido no coincide con la reservación de Capillas seleccionada. Verifica el servicio antes de guardar.');
+    }
+    foreach ($context['existing']??[] as $parkId) {
+        if ((int)$parkId!==$exclude) throw new DomainException('Esta reservación de Capillas ya tiene un servicio de Parque publicado (ID '.(int)$parkId.'). Consulta Mis servicios > Publicados para modificarlo.');
+    }
+    return ['id'=>$id,'start'=>$start];
+}
+
+function rc_guard_write(string $area, array $input, int $exclude, string $token, ?array &$link=null)
 {
     $requested = rc_requested_intervals($area, $input);
-    if (!$requested) return null;
-    // Both writers share the same cPanel PHP filesystem. Closing the handle releases the lock.
+    $link=null;
+    // Even non-blocking Parque edits must not silently remove an existing link.
+    if (!$requested && ($area!=='parque' || ($exclude===0 && ($input['idServicioCapillas']??'')===''))) return null;
     $file = sys_get_temp_dir() . '/jjp-calendar-' . hash('sha256', __DIR__) . '.lock';
     $lock = fopen($file, 'c');
     if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
@@ -395,12 +450,31 @@ function rc_guard_write(string $area, array $input, int $exclude, string $token)
         throw new DomainException('Hay otro registro en proceso. Intenta guardar de nuevo en unos segundos.');
     }
     try {
-        $from = min(array_column($requested, 1));
-        $to = max(array_column($requested, 2));
-        $data = rc_load($from, $to, $area, $exclude, $token);
+        $from = $requested?min(array_column($requested, 1)):new DateTimeImmutable('today',rc_tz());
+        $to = $requested?max(array_column($requested, 2)):$from->modify('+1 day');
+        $context=null;
+        if ($area==='parque') {
+            $raw=$input['idServicioCapillas']??'';
+            if ((!is_string($raw) && !is_int($raw)) || ((string)$raw!=='' && !preg_match('/^[1-9][0-9]{0,9}$/D',(string)$raw))) {
+                throw new DomainException('Identificador de servicio de Capillas no válido.');
+            }
+            $context=['requested'=>(int)$raw,'source'=>null,'edited'=>null,'existing'=>[]];
+        }
+        $data = rc_load($from, $to, $area, $exclude, $token, $context);
+        if ($area==='parque') {
+            $link=rc_validate_park_link($input,$exclude,$context);
+            if ($link) {
+                // Omitir exclusivamente la reserva de Capillas correspondiente; los demás
+                // servicios de Parque y bloqueos empresariales siguen teniendo prioridad.
+                $data['events']=array_values(array_filter($data['events'],static fn($e)=>!(
+                    ($e['status']??'')==='reservado' && ($e['resource']??'')==='parque-inhumacion' &&
+                    (int)($e['idServicioCapillas']??0)===$link['id']
+                )));
+            }
+        }
         rc_check_collisions($requested, $data['events']);
         foreach ($data['issues'] as $issue) {
-            if ($issue['resource'] === null || in_array($issue['resource'], array_column($requested, 0), true)) {
+            if ($requested && ($issue['resource'] === null || in_array($issue['resource'], array_column($requested, 0), true))) {
                 throw new DomainException('Operaciones debe verificar el registro ' . $issue['id'] . ' en SharePoint: su sala u horario está incompleto para la reserva solicitada.');
             }
         }

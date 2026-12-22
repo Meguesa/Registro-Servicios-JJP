@@ -371,7 +371,16 @@ try{
 
     require_once dirname(__DIR__) . '/includes/registro-disponibilidad.php';
     try {
-        $calendarLock = rc_guard_write('parque', $payload, $editItemId, $token);
+        $link=null;
+        $calendarLock = rc_guard_write('parque', $payload, $editItemId, $token, $link);
+        if ($link) {
+            $linkField=rp_find_field($fieldIndex,['IdServicioCapillas']);
+            if (!$linkField || !in_array(strtolower((string)($linkField['TypeAsString']??'')),['number','integer','text'],true)) {
+                throw new DomainException('La columna IdServicioCapillas no está configurada correctamente en Eventos Parque.');
+            }
+            $key=(string)$linkField['InternalName'];
+            $sp[$key]=strtolower((string)$linkField['TypeAsString'])==='text'?(string)$link['id']:$link['id'];
+        }
     } catch (DomainException $error) {
         rp_json(409, ['ok'=>false, 'message'=>$error->getMessage()]);
     } catch (Throwable $error) {
@@ -400,6 +409,31 @@ try{
         if($itemId<=0)throw new RuntimeException('SharePoint creo el registro, pero no devolvio un ID utilizable.');
     }
 
+    // El registro de Parque ya está confirmado. Sincronizar la hora de Capillas
+    // bajo el mismo bloqueo. Si SharePoint falla, no solicitar otro alta de Parque.
+    $linkResult=['idServicioCapillas'=>$link['id']??null,'actualizado'=>false,'warning'=>null];
+    if ($link) {
+        $newStart=rc_dt((string)$payload['fechaHoraInicio']);
+        if ($newStart && $newStart!=$link['start']) {
+            try {
+                $capUrl=$siteUrl."/_api/web/lists/getbytitle('Eventos%20Capillas')/items(".$link['id'].")";
+                rp_request('POST',$capUrl,$token,(string)json_encode([
+                    'FechayHoraInhumaci_x00f3_n'=>$newStart->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
+                ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),[
+                    'Content-Type: application/json;odata=nometadata',
+                    'X-RequestDigest: '.$digest,
+                    'X-HTTP-Method: MERGE',
+                    'IF-MATCH: *',
+                ]);
+                $linkResult['actualizado']=true;
+            } catch (Throwable $syncError) {
+                error_log('Registro Parque: no se sincronizó Capillas '.$link['id'].' para Parque '.$itemId.': '.$syncError->getMessage());
+                $linkResult['warning']='Parque se guardó correctamente, pero no se pudo actualizar la hora de Capillas. Modifica el servicio publicado para reintentar la sincronización; no lo registres de nuevo.';
+            }
+        } else {
+            $linkResult['actualizado']=true;
+        }
+    }
     if (is_resource($calendarLock)) fclose($calendarLock);
 
     // Una vez que SharePoint confirmo el alta/modificacion, el registro principal ya
@@ -607,6 +641,7 @@ try{
         'message'=>$isEdit?'Servicio Parque modificado correctamente en SharePoint.':'Servicio Parque registrado correctamente en SharePoint.',
         'modified'=>$isEdit,
         'calendar'=>$calendarResult,
+        'vinculacion'=>$linkResult,
         'letter'=>$serviceLetterResult,
         'email'=>$emailResult,
         'plateEmails'=>$plateEmails,

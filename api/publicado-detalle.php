@@ -192,6 +192,7 @@ function pd_parque(array $item): array {
 
     return [
         '_area'=>'parque','area'=>'parque',
+        'idServicioCapillas'=>(string)(pd_pick($item,$m,['IdServicioCapillas'],'') ?: ''),
         'fechaInicio'=>$fechaInicio,'horaInicio'=>$horaInicio,
         'fechaFin'=>$fechaFin,'horaFin'=>$horaFin,
         'fechaHoraInicio'=>$inicio,'fechaHoraFin'=>$fin,
