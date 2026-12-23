@@ -28,12 +28,75 @@
   function btn(label,action,cls="av-btn"){
     const b=node("button",label,cls);b.type="button";b.addEventListener("click",action);return b;
   }
-  function legend(parent,selecting=false){
-    const line=node("div",undefined,"av-legend");
-    for(const [type,label] of [["open","Sin bloqueo"],["busy","Ocupado"],["clean","Limpieza"],selecting?["pick","Tu selección"]:["info","Informativo"]])
-      line.append(node("span",label,"av-dot av-"+type));
+
+  const areaPalette = {
+    churubusco: ["Churubusco", "#22c55e"],
+    apodaca: ["Apodaca", "#f59e0b"],
+    parque: ["Parque", "#3b82f6"],
+    empresarial: ["Eventos empresariales", "#475569"],
+    cremacion: ["Cremación directa", "#0d9488"],
+    otro: ["Otros servicios", "#64748b"]
+  };
+
+  function eventArea(e) {
+    const record = String(e.record || "");
+    const resource = norm(String(e.resource || ""));
+    const location = norm(String(e.location || ""));
+
+    if (record.startsWith("empresa:"))
+      return "empresarial";
+
+    if (resource === "crematorio")
+      return "cremacion";
+
+    if (
+      resource.startsWith("parque-") ||
+      record.startsWith("parque:") ||
+      location === "parque"
+    ) return "parque";
+
+    if (
+      resource.startsWith("churubusco-") ||
+      location.includes("churubusco")
+    ) return "churubusco";
+
+    if (
+      resource.startsWith("apodaca-") ||
+      location.includes("apodaca") ||
+      location.includes("agua fria")
+    ) return "apodaca";
+
+    return "otro";
+  }
+
+  function legend(parent, selecting=false) {
+    const line = node("div", undefined, "av-legend");
+
+    line.append(
+      node("span", "Sin bloqueo", "av-dot av-open")
+    );
+
+    if (selecting) {
+      line.append(
+        node("span", "Ocupado", "av-dot av-busy"),
+        node("span", "Limpieza", "av-dot av-clean"),
+        node("span", "Tu selección", "av-dot av-pick")
+      );
+    } else {
+      for (const [label, color] of Object.values(areaPalette)) {
+        const entry = node("span", label, "av-dot");
+        entry.style.setProperty("--tone", color);
+        line.append(entry);
+      }
+
+      line.append(
+        node("span", "Limpieza", "av-dot av-clean")
+      );
+    }
+
     parent.append(line);
   }
+
   let tip,owner;
   function hideTip(){
     if(tip)tip.hidden=true;
@@ -85,7 +148,7 @@
     if(e)rows.push(["Disponibilidad",type==="info"?"Informativo · sin bloqueo":"Bloqueado hasta "+timeLabel(e.blockedUntil)]);
     return rows;
   }
-  function lane(day,events,selection=null,uncertain=false,resources={}){
+  function lane(day,events,selection=null,uncertain=false,resources={},colorByArea=false){
     const t=node("span",undefined,"av-track"+(uncertain?" av-unknown":""));t.style.display="block";
     const offset=v=>Math.min(100,Math.max(0,(Date.parse(v+"Z")-Date.parse(dayStart(day)+"Z"))/864000));
     const block=(a,b,type,label,e)=>{
@@ -94,6 +157,9 @@
 
       const bar=node("span",end-start>15?a.slice(11,16)+"–"+b.slice(11,16):"","av-block av-"+type);
       bar.style.left=start+"%";bar.style.width=(end-start)+"%";
+      if (colorByArea && e && (type === "busy" || type === "info")) {
+        bar.style.setProperty("--tone", areaPalette[eventArea(e)][1]);
+      }
       bindSummary(bar,summaryRows(e,type,label,a,b,resources));t.append(bar);
     };
     for(const e of events){
@@ -126,7 +192,7 @@
         const cell=btn("",()=>openDay(d),"av-cell");cell.setAttribute("aria-label",fmtDay(d)+" · Ver día");
         const daily=events.filter(e=>onDay(e,d));
         cell.append(node("b",String(Number(d.slice(-2)))));
-        for(const k of keys){const ev=rows(d,k);if(ev.length)cell.append(lane(d,ev,null,false,data.resources));}
+        for(const k of keys){const ev=rows(d,k);if(ev.length)cell.append(lane(d,ev,null,false,data.resources,true));}
         cell.append(node("small",daily.length?daily.length+" reg.":"—"));grid.append(cell);
       }
       wrap.append(grid);
@@ -141,7 +207,7 @@
           const ev=rows(d,k);
           const unknown=data.issues.some(i=>!i.resource||i.resource===k);
           if(days.length>1&&!key&&!ev.length&&!unknown&&k!=="apodaca-oratorio")continue;
-          grid.append(node("span",data.resources[k]||"Informativos","av-name"),lane(d,ev,null,unknown,data.resources));shown++;
+          grid.append(node("span",data.resources[k]||"Informativos","av-name"),lane(d,ev,null,unknown,data.resources,true));shown++;
         }
         if(!shown)grid.append(node("span","Sin eventos registrados","av-empty"));
       }
