@@ -80,7 +80,7 @@ function rc_normalize(array $row,string $area,array $cancelFields,DateTimeImmuta
     if (rc_excluded($row,$cancelFields)) return ['events'=>[],'issues'=>[]];
     $events=[]; $issues=[];
     $id=$area.':'.(string)($row['Id']??'');
-    $ref=trim((string)($row[$area==='capillas'?'field_1':'NumLote_x002f_Nicho']??''));
+    $ref=trim((string)($row[$area==='capillas'?'field_1':'Ubicaci_x00f3_n']??''));
     $type=trim((string)($row[$area==='capillas'?'field_32':'TipodeServicio']??''));
     $location=$area==='capillas'?trim((string)($row['field_39']??'')):'Parque';
     $add=function(string $kind,?string $key,?DateTimeImmutable $start,?DateTimeImmutable $end,int $buffer=0) use (&$events,&$issues,$from,$to,$id,$ref,$type,$location) {
@@ -258,7 +258,7 @@ function rc_load(DateTimeImmutable $from,DateTimeImmutable $to, ?string $onlyAre
 
         'parque' => [
             'Eventos%20Parque',
-            'Id,NumLote_x002f_Nicho,TipodeServicio,FechaHoraInicio,FechaHoraFin,ModoPrueba,IdServicioCapillas'
+            'Id,Ubicaci_x00f3_n,TipodeServicio,FechaHoraInicio,FechaHoraFin,ModoPrueba,IdServicioCapillas'
         ]
     ];
 
