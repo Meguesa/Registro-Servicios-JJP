@@ -11,7 +11,14 @@ const src = fs.readFileSync(
 class Element {
   constructor() {
     this.children = [];
-    this.style = {};
+    this.style = {
+      setProperty(name, value) {
+        this[name] = String(value);
+      },
+      getPropertyValue(name) {
+        return this[name] || '';
+      }
+    };
     this.listeners = {};
     this.value = '';
     this.hidden = false;
