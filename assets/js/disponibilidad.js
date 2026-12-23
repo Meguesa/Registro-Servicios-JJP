@@ -33,6 +33,7 @@
     churubusco: ["Churubusco", "#22c55e"],
     apodaca: ["Apodaca", "#f59e0b"],
     parque: ["Parque", "#3b82f6"],
+    exequias: ["Exequias", "#9333ea"],
     empresarial: ["Eventos empresariales", "#475569"],
     cremacion: ["Cremación directa", "#0d9488"],
     otro: ["Otros servicios", "#64748b"]
@@ -45,6 +46,9 @@
 
     if (record.startsWith("empresa:"))
       return "empresarial";
+
+    if (norm(String(e.kind || "")) === "exequias")
+      return "exequias";
 
     if (resource === "crematorio")
       return "cremacion";
@@ -158,7 +162,13 @@
       const bar=node("span",end-start>15?a.slice(11,16)+"–"+b.slice(11,16):"","av-block av-"+type);
       bar.style.left=start+"%";bar.style.width=(end-start)+"%";
       if (colorByArea && e && (type === "busy" || type === "info")) {
-        bar.style.setProperty("--tone", areaPalette[eventArea(e)][1]);
+        const area = eventArea(e);
+        bar.style.setProperty("--tone", areaPalette[area][1]);
+
+        if (area === "exequias") {
+          bar.style.zIndex = "2";
+          bar.style.boxShadow = "inset 0 0 0 1px #ffffff";
+        }
       }
       bindSummary(bar,summaryRows(e,type,label,a,b,resources));t.append(bar);
     };
